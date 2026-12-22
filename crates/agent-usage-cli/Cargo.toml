@@ -1,8 +1,9 @@
 [package]
 name = "agent-usage-cli"
-description = "agent-usage: one CLI, one output contract, for every coding agent's usage budget."
+description = "agent-usage: how much of each coding agent's quota is left."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 
@@ -16,4 +17,3 @@ agent-usage-providers = { path = "../agent-usage-providers" }
 serde.workspace = true
 serde_json.workspace = true
 chrono.workspace = true
-clap.workspace = true

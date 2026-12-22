@@ -3,6 +3,7 @@ name = "agent-usage-providers"
 description = "Concrete agent usage providers (Claude, Codex, ...) implementing agent-usage-core's Provider trait."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 
@@ -12,3 +13,4 @@ serde.workspace = true
 serde_json.workspace = true
 chrono.workspace = true
 ureq.workspace = true
+ring.workspace = true

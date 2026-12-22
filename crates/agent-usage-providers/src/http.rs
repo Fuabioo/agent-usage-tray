@@ -1,12 +1,13 @@
 //! Tiny blocking HTTP helper around `ureq`.
 //!
 //! The CLI is a one-shot process, so a synchronous request is the simplest, lightest thing
-//! that works — no async runtime, no `reqwest`. This wraps `ureq` so providers get one
-//! `get_json` call that already maps transport and HTTP-status failures onto [`UsageError`].
+//! that works. [`get`] maps transport and HTTP-status failures onto [`UsageError`].
 
 use std::time::Duration;
 
 use agent_usage_core::UsageError;
+
+const TIMEOUT: Duration = Duration::from_secs(30);
 
 /// Maximum `Retry-After` we will report back (seconds); guards against absurd server values.
 const MAX_RETRY_AFTER_SECS: u64 = 300;
@@ -19,10 +20,8 @@ pub type Header<'a> = (&'a str, &'a str);
 /// Maps non-2xx responses onto the relevant [`UsageError`]: 401 → `Unauthorized`,
 /// 429 → `RateLimited` (honoring `Retry-After`), any other non-2xx → `UnexpectedStatus`,
 /// and transport errors → `Network`.
-pub fn get(url: &str, headers: &[Header<'_>], timeout: Duration) -> Result<String, UsageError> {
-    let agent = ureq::AgentBuilder::new()
-        .timeout(timeout)
-        .build();
+pub fn get(url: &str, headers: &[Header<'_>]) -> Result<String, UsageError> {
+    let agent = ureq::AgentBuilder::new().timeout(TIMEOUT).build();
 
     let mut req = agent.get(url);
     for (name, value) in headers {

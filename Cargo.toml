@@ -16,17 +16,19 @@ default-members = [
 ]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
+# std::fs::File::lock
+rust-version = "1.89"
 license = "MIT"
 repository = "https://github.com/fuabioo/agent-usage-tray"
 
-# Shared dependency versions. Kept deliberately small: the core is pure logic, the
-# providers add only a tiny blocking HTTP client, and the CLI adds only arg parsing.
+# Shared dependency versions. Kept deliberately small: the core is pure logic, and the providers add
+# only a tiny blocking HTTP client and SHA-256 (ring, which the client's TLS already pulls in).
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 chrono = { version = "0.4", default-features = false, features = ["std", "clock", "serde"] }
 thiserror = "2"
 ureq = "2"
-clap = { version = "4", features = ["derive"] }
+ring = "0.17"

@@ -193,7 +193,9 @@ impl History {
                 return None;
             }
             let days_left = (100.0 - used_pct).max(0.0) / rate;
-            Some(now + Duration::seconds((days_left * 86_400.0).round() as i64))
+            // A near-zero rate can land beyond any representable date, which means "never".
+            let left = Duration::try_seconds((days_left * 86_400.0).round() as i64)?;
+            now.checked_add_signed(left)
         });
 
         Some(Trend {
@@ -326,6 +328,14 @@ mod tests {
         assert_eq!(t.burn_per_day, Some(0.0));
         assert!(t.exhausts_at.is_none());
         assert!(!t.exhausts_before_reset);
+    }
+
+    #[test]
+    fn a_rate_too_small_to_date_projects_nothing() {
+        let now = utc(2026, 7, 27, 18, 0);
+        let h = series(now, 5, 60, 1e-13);
+        let t = h.trend(now, 30.0, Some(now + Duration::days(3))).unwrap();
+        assert!(t.exhausts_at.is_none());
     }
 
     #[test]

@@ -1,62 +1,66 @@
 //! The single error type every provider returns.
 //!
-//! It is intentionally provider-neutral: an `UsageError` describes a class of failure
-//! (network, auth, parse, credentials, unsupported) without leaking any agent-specific
-//! detail in its variants. Providers map their own failures onto these variants so the
-//! CLI can render one stable error contract for every agent.
+//! Variants describe a class of failure without agent-specific detail, so the CLI renders one
+//! error contract for every agent. Messages must never carry credential contents.
 
-/// Errors any provider may surface while resolving credentials or fetching usage.
-#[derive(Debug, Clone, thiserror::Error)]
+/// Errors a provider may surface while resolving credentials or fetching usage.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum UsageError {
-    #[error("network error: {0}")]
+    #[error("Network error: {0}")]
     Network(String),
 
-    #[error("failed to parse usage response: {0}")]
+    #[error("Unexpected answer: {0}")]
     Parse(String),
 
-    #[error("unauthorized -- credentials may be expired")]
+    /// The folder has no login of its own.
+    #[error("Signed out")]
+    SignedOut,
+
+    /// The source refused the folder's token.
+    #[error("Login expired")]
     Unauthorized,
 
-    #[error("rate limited by source (retry after {0}s)")]
+    /// The source is limiting requests; carries the seconds to wait.
+    #[error("Rate limited for {0}s")]
     RateLimited(u64),
 
-    #[error("unexpected HTTP status: {0}")]
+    #[error("The server answered {0}")]
     UnexpectedStatus(u16),
 
-    #[error("cannot read credentials: {0}")]
-    CredentialsRead(String),
+    /// Credentials may exist but could not be read, e.g. a locked Keychain.
+    #[error("Cannot read the login: {0}")]
+    Credentials(String),
 
-    #[error("cannot parse credentials: {0}")]
-    CredentialsParse(String),
-
-    #[error("credentials missing required token field")]
-    CredentialsMissingToken,
-
-    /// The provider exists but cannot yet report usage (e.g. a stub provider, or a
-    /// usage source that has not been wired up). Carries a human-readable reason.
-    #[error("{0}")]
-    Unsupported(String),
-
-    /// The source was found and read, but contains no usage data yet (e.g. an agent that
-    /// records usage only after its first run). Distinct from a credentials failure.
+    /// The source answered but reported no usage.
     #[error("{0}")]
     NoData(String),
 }
 
 impl UsageError {
-    /// Stable, lowercase machine-readable discriminant for the JSON error contract.
+    /// Stable machine-readable name for the JSON contract.
     pub fn kind(&self) -> &'static str {
         match self {
             UsageError::Network(_) => "network",
             UsageError::Parse(_) => "parse",
+            UsageError::SignedOut => "signed_out",
             UsageError::Unauthorized => "unauthorized",
             UsageError::RateLimited(_) => "rate_limited",
             UsageError::UnexpectedStatus(_) => "unexpected_status",
-            UsageError::CredentialsRead(_) => "credentials_read",
-            UsageError::CredentialsParse(_) => "credentials_parse",
-            UsageError::CredentialsMissingToken => "credentials_missing_token",
-            UsageError::Unsupported(_) => "unsupported",
+            UsageError::Credentials(_) => "credentials",
             UsageError::NoData(_) => "no_data",
+        }
+    }
+
+    /// Whether the last good reading may stand in, labeled as cached. False when the login itself
+    /// is in doubt: the folder may since belong to someone else.
+    pub fn is_transient(&self) -> bool {
+        match self {
+            UsageError::Network(_)
+            | UsageError::Parse(_)
+            | UsageError::RateLimited(_)
+            | UsageError::UnexpectedStatus(_)
+            | UsageError::NoData(_) => true,
+            UsageError::SignedOut | UsageError::Unauthorized | UsageError::Credentials(_) => false,
         }
     }
 }

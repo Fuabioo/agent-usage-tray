@@ -20,30 +20,23 @@
 //! `limit_window_seconds` (see [`window_kind`]) rather than from the slot it arrived in — the slot
 //! is only a fallback for the case where the API omits the length.
 
-use std::path::PathBuf;
+use std::path::Path;
 
-use agent_usage_core::{AgentInfo, FetchOptions, Provider, Usage, UsageError, Window, WindowKind};
+use agent_usage_core::{Agent, Provider, Usage, UsageError, Window};
 use serde::Deserialize;
+use serde_json::Value;
 
-use crate::creds;
-use crate::http;
+use crate::{creds, http};
 
 const USAGE_URL: &str = "https://chatgpt.com/backend-api/wham/usage";
-const DEFAULT_AUTH_PATH: &str = "~/.codex/auth.json";
-
+const AUTH_FILE: &str = "auth.json";
 const DAY_SECS: i64 = 86_400;
-const WEEK_SECS: i64 = 7 * DAY_SECS;
 
-// --- auth.json (only the fields we read) ---
-#[derive(Deserialize)]
-struct AuthFile {
-    tokens: Option<Tokens>,
-}
-#[derive(Deserialize)]
-struct Tokens {
-    access_token: Option<String>,
-    account_id: Option<String>,
-}
+pub static AGENT: Agent = Agent {
+    id: "codex",
+    label: "Codex",
+    own_dir: ".codex",
+};
 
 // --- usage response (only the fields we read) ---
 #[derive(Deserialize)]
@@ -64,33 +57,24 @@ struct RlWindow {
 
 pub struct Codex;
 
-impl Codex {
-    pub const fn new() -> Self {
-        Codex
-    }
-}
-
-impl Default for Codex {
-    fn default() -> Self {
-        Codex::new()
-    }
-}
-
 impl Provider for Codex {
-    fn id(&self) -> &'static str {
-        "codex"
+    fn agent(&self) -> &'static Agent {
+        &AGENT
     }
 
-    fn label(&self) -> &'static str {
-        "Codex"
+    fn holds_login(&self, dir: &Path) -> bool {
+        // Other tools also keep an `auth.json`, so its shape decides. A signed-out folder has none.
+        let has_auth = creds::read_json(&dir.join(AUTH_FILE))
+            .is_ok_and(|a| a.is_some_and(|a| a.get("tokens").is_some()));
+        has_auth || (dir.join("config.toml").is_file() && dir.join("sessions").is_dir())
     }
 
-    fn source(&self) -> &'static str {
-        "Codex/ChatGPT usage API"
+    fn signed_in(&self, dir: &Path) -> bool {
+        read_auth(dir).is_ok()
     }
 
-    fn fetch(&self, opts: &FetchOptions) -> Result<Usage, UsageError> {
-        let (token, account_id) = read_codex_auth(opts)?;
+    fn fetch(&self, dir: &Path) -> Result<Usage, UsageError> {
+        let (token, account_id) = read_auth(dir)?;
 
         let bearer = format!("Bearer {token}");
         let mut headers: Vec<http::Header<'_>> = vec![
@@ -101,204 +85,156 @@ impl Provider for Codex {
         if let Some(acc) = account_id.as_deref() {
             headers.push(("ChatGPT-Account-Id", acc));
         }
+        parse_usage(&http::get(USAGE_URL, &headers)?)
+    }
 
-        let body = http::get(USAGE_URL, &headers, opts.timeout)?;
-        let parsed: UsageResponse =
-            serde_json::from_str(&body).map_err(|e| UsageError::Parse(e.to_string()))?;
-
-        let windows = windows_from(parsed.rate_limit.ok_or_else(|| {
-            UsageError::NoData("Codex usage response had no rate_limit".to_string())
-        })?);
-        if windows.is_empty() {
-            return Err(UsageError::NoData(
-                "Codex usage response had no rate-limit windows".to_string(),
-            ));
+    fn sign_in_command(&self, dir: Option<&str>) -> String {
+        match dir {
+            Some(dir) => format!("CODEX_HOME={dir} codex login"),
+            None => "codex login".into(),
         }
-
-        Ok(Usage {
-            agent: AgentInfo {
-                id: self.id().to_string(),
-                label: self.label().to_string(),
-                source: self.source().to_string(),
-            },
-            windows,
-        })
     }
 }
 
-fn windows_from(rl: RateLimit) -> Vec<Window> {
-    let mut windows = Vec::new();
-    // The slot each window arrives in is only the fallback role; its length decides.
-    if let Some(w) = rl.primary_window {
-        windows.push(window_from(&w, WindowKind::Session));
+fn parse_usage(body: &str) -> Result<Usage, UsageError> {
+    let parsed: UsageResponse =
+        serde_json::from_str(body).map_err(|e| UsageError::Parse(e.to_string()))?;
+    let limit = parsed.rate_limit.unwrap_or(RateLimit {
+        primary_window: None,
+        secondary_window: None,
+    });
+
+    let mut usage = Usage::default();
+    // The slot is only the fallback role; the window's length decides.
+    for (slot, slot_is_week) in [
+        (limit.primary_window, false),
+        (limit.secondary_window, true),
+    ] {
+        let Some(slot) = slot else { continue };
+        let window = Window {
+            used_pct: slot.used_percent,
+            resets_at: slot
+                .reset_at
+                .and_then(|secs| chrono::DateTime::from_timestamp(secs, 0)),
+        };
+        let role = if is_week(slot.limit_window_seconds, slot_is_week) {
+            &mut usage.week
+        } else {
+            &mut usage.session
+        };
+        // Two windows in one role: the fuller one is the one that will stop the user.
+        if role.is_none_or(|w| w.used_pct < window.used_pct) {
+            *role = Some(window);
+        }
     }
-    if let Some(w) = rl.secondary_window {
-        windows.push(window_from(&w, WindowKind::Weekly));
+
+    if usage == Usage::default() {
+        return Err(UsageError::NoData(
+            "Codex reported no usage windows".to_string(),
+        ));
     }
-    windows
+    Ok(usage)
 }
 
-fn window_from(w: &RlWindow, slot_role: WindowKind) -> Window {
-    let resets_at = w
-        .reset_at
-        .and_then(|secs| chrono::DateTime::from_timestamp(secs, 0));
-    let kind = window_kind(w.limit_window_seconds, slot_role);
-    Window::utilization(
-        kind,
-        window_label(w.limit_window_seconds, kind),
-        w.used_percent,
-        resets_at,
-    )
-}
-
-/// The role a rate-limit window plays, taken from its **length** rather than the slot it arrived
-/// in. Anything a day or longer is a multi-day budget that has to be paced across the cycle;
-/// anything shorter is a short rolling window with fixed thresholds. `slot_role` applies only
-/// when the API omits `limit_window_seconds`.
+/// Whether a window is the multi-day limit, taken from its **length** rather than the slot it
+/// arrived in. Anything a day or longer has to be paced across the cycle; anything shorter is a
+/// short rolling window. `slot_is_week` applies only when the API omits the length.
 ///
-/// Getting this wrong is not cosmetic: a weekly quota misread as a session window is colored by
-/// fixed thresholds instead of pace, so a week's budget spent on its first day still reads green.
-fn window_kind(secs: Option<i64>, slot_role: WindowKind) -> WindowKind {
+/// A weekly limit misread as a session is judged by fixed thresholds instead of pace, so a week's
+/// budget spent on its first day still reads green.
+fn is_week(secs: Option<i64>, slot_is_week: bool) -> bool {
     match secs {
-        Some(s) if s >= DAY_SECS => WindowKind::Weekly,
-        Some(s) if s > 0 => WindowKind::Session,
-        _ => slot_role,
+        Some(s) if s > 0 => s >= DAY_SECS,
+        _ => slot_is_week,
     }
 }
 
-/// Human label from a window's length: 18000 s -> "5h limit", 604800 s -> "weekly". Falls back to
-/// the window's role when the API omits the length.
-fn window_label(secs: Option<i64>, kind: WindowKind) -> String {
-    match secs {
-        Some(s) if s == WEEK_SECS => "weekly".to_string(),
-        Some(s) if s > 0 && s % DAY_SECS == 0 => format!("{}d limit", s / DAY_SECS),
-        Some(s) if s > 0 && s % 3600 == 0 => format!("{}h limit", s / 3600),
-        Some(s) if s > 0 && s % 60 == 0 => format!("{}m limit", s / 60),
-        _ if kind == WindowKind::Weekly => "weekly".to_string(),
-        _ => "session".to_string(),
-    }
-}
-
-/// Read the ChatGPT access token and account id from Codex's `auth.json`.
-fn read_codex_auth(opts: &FetchOptions) -> Result<(String, Option<String>), UsageError> {
-    let path: PathBuf = opts
-        .creds_path
-        .clone()
-        .unwrap_or_else(|| creds::expand_tilde(DEFAULT_AUTH_PATH));
-    let content = creds::read_file(&path)?;
-    let auth: AuthFile =
-        serde_json::from_str(&content).map_err(|e| UsageError::CredentialsParse(e.to_string()))?;
-    let tokens = auth.tokens.ok_or(UsageError::CredentialsMissingToken)?;
-    let token = tokens
-        .access_token
-        .filter(|t| !t.is_empty())
-        .ok_or(UsageError::CredentialsMissingToken)?;
-    Ok((token, tokens.account_id))
+/// The ChatGPT access token and account id from the folder's `auth.json`.
+fn read_auth(dir: &Path) -> Result<(String, Option<String>), UsageError> {
+    let auth = creds::read_json(&dir.join(AUTH_FILE))?.ok_or(UsageError::SignedOut)?;
+    let field = |key: &str| -> Option<String> {
+        let text = auth.get("tokens")?.get(key).and_then(Value::as_str)?;
+        (!text.is_empty()).then(|| text.to_string())
+    };
+    let token = field("access_token").ok_or(UsageError::SignedOut)?;
+    Ok((token, field("account_id")))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::testing::TempDir;
 
     #[test]
-    fn identity() {
-        let c = Codex::new();
-        assert_eq!(c.id(), "codex");
-        assert_eq!(c.label(), "Codex");
+    fn a_windows_role_comes_from_its_length_not_its_slot() {
+        assert!(is_week(Some(604_800), false));
+        assert!(is_week(Some(86_400), false));
+        assert!(!is_week(Some(18_000), true));
+        assert!(is_week(None, true));
+        assert!(!is_week(None, false));
     }
 
     #[test]
-    fn window_label_formats() {
-        assert_eq!(window_label(Some(18000), WindowKind::Session), "5h limit");
-        assert_eq!(window_label(Some(900), WindowKind::Session), "15m limit");
-        assert_eq!(window_label(Some(604800), WindowKind::Weekly), "weekly");
-        assert_eq!(window_label(Some(3 * 86400), WindowKind::Weekly), "3d limit");
-        // No length reported: the slot's role names it.
-        assert_eq!(window_label(None, WindowKind::Session), "session");
-        assert_eq!(window_label(None, WindowKind::Weekly), "weekly");
-    }
-
-    #[test]
-    fn window_kind_comes_from_length_not_slot() {
-        // A weekly quota in the primary slot is still weekly.
-        assert_eq!(window_kind(Some(604800), WindowKind::Session), WindowKind::Weekly);
-        assert_eq!(window_kind(Some(86400), WindowKind::Session), WindowKind::Weekly);
-        // Under a day is a short rolling window wherever it arrives.
-        assert_eq!(window_kind(Some(18000), WindowKind::Weekly), WindowKind::Session);
-        // Only a missing length falls back to the slot.
-        assert_eq!(window_kind(None, WindowKind::Weekly), WindowKind::Weekly);
-        assert_eq!(window_kind(None, WindowKind::Session), WindowKind::Session);
-    }
-
-    #[test]
-    fn parses_usage_response() {
-        let body = r#"{
+    fn parses_both_windows() {
+        let usage = parse_usage(
+            r#"{
             "plan_type": "team",
             "rate_limit": {
                 "primary_window":   {"used_percent": 78, "limit_window_seconds": 18000, "reset_at": 1781327156},
                 "secondary_window": {"used_percent": 22, "limit_window_seconds": 604800, "reset_at": 1781803709}
             }
-        }"#;
-        let parsed: UsageResponse = serde_json::from_str(body).unwrap();
-        let windows = windows_from(parsed.rate_limit.unwrap());
-        assert_eq!(windows.len(), 2);
-
-        assert_eq!(windows[0].kind, WindowKind::Session);
-        assert_eq!(windows[0].label, "5h limit");
-        assert_eq!(windows[0].used_pct(), 78.0);
-        assert!(windows[0].resets_at.is_some());
-
-        assert_eq!(windows[1].kind, WindowKind::Weekly);
-        assert_eq!(windows[1].label, "weekly");
-        assert_eq!(windows[1].used_pct(), 22.0);
+        }"#,
+        )
+        .unwrap();
+        assert_eq!(usage.session.unwrap().used_pct, 78.0);
+        assert_eq!(usage.week.unwrap().used_pct, 22.0);
+        assert!(usage.week.unwrap().resets_at.is_some());
     }
 
-    /// The single-weekly-quota shape: the 7-day window moved into `primary_window` and
-    /// `secondary_window` went null. It must still be paced as a weekly budget.
+    /// Plans that bill one weekly limit report it in the primary slot.
     #[test]
-    fn parses_single_weekly_quota_response() {
-        let body = r#"{
-            "plan_type": "team",
-            "rate_limit": {
-                "allowed": true,
+    fn a_weekly_limit_in_the_primary_slot_is_still_the_week() {
+        let usage = parse_usage(
+            r#"{"rate_limit": {
                 "primary_window": {"used_percent": 31, "limit_window_seconds": 604800, "reset_at": 1785768607},
                 "secondary_window": null
-            }
-        }"#;
-        let parsed: UsageResponse = serde_json::from_str(body).unwrap();
-        let windows = windows_from(parsed.rate_limit.unwrap());
-        assert_eq!(windows.len(), 1);
-        assert_eq!(
-            windows[0].kind,
-            WindowKind::Weekly,
-            "a 7-day quota in the primary slot must be paced, not read as a session"
-        );
-        assert_eq!(windows[0].label, "weekly");
-        assert_eq!(windows[0].used_pct(), 31.0);
-        assert!(windows[0].resets_at.is_some());
+            }}"#,
+        )
+        .unwrap();
+        assert_eq!(usage.week.unwrap().used_pct, 31.0);
+        assert_eq!(usage.session, None);
     }
 
     #[test]
-    fn auth_missing_token_errors() {
-        // A temp auth.json without an access token.
-        let dir = std::env::temp_dir().join(format!(
-            "agent-usage-codex-auth-{}",
-            std::time::SystemTime::now()
-                .duration_since(std::time::SystemTime::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
-        std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("auth.json");
-        std::fs::write(&path, r#"{"tokens":{"account_id":"abc"}}"#).unwrap();
-        let opts = FetchOptions {
-            creds_path: Some(path),
-            ..Default::default()
-        };
-        assert!(matches!(
-            Codex::new().fetch(&opts),
-            Err(UsageError::CredentialsMissingToken)
-        ));
-        std::fs::remove_dir_all(&dir).ok();
+    fn an_answer_without_windows_is_no_data() {
+        for body in ["{}", r#"{"rate_limit": {}}"#] {
+            assert!(matches!(parse_usage(body), Err(UsageError::NoData(_))));
+        }
+    }
+
+    #[test]
+    fn a_folder_without_a_token_is_signed_out() {
+        let dir = TempDir::new();
+        assert_eq!(Codex.fetch(dir.path()), Err(UsageError::SignedOut));
+        dir.write(AUTH_FILE, r#"{"tokens": {"account_id": "abc"}}"#);
+        assert_eq!(Codex.fetch(dir.path()), Err(UsageError::SignedOut));
+        assert!(!Codex.signed_in(dir.path()));
+        assert!(Codex.holds_login(dir.path()));
+    }
+
+    #[test]
+    fn a_broken_login_file_is_reported_without_its_contents() {
+        let dir = TempDir::new();
+        dir.write(AUTH_FILE, r#"{"tokens": sk-secret"#);
+        let err = Codex.fetch(dir.path()).unwrap_err();
+        assert_eq!(err.kind(), "credentials");
+        assert!(!err.to_string().contains("secret"));
+    }
+
+    #[test]
+    fn another_tools_auth_file_is_not_a_login() {
+        let dir = TempDir::new();
+        dir.write(AUTH_FILE, r#"{"github-oauth": {}}"#);
+        assert!(!Codex.holds_login(dir.path()));
     }
 }

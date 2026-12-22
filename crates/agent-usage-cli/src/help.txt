@@ -1,0 +1,34 @@
+Show how much of each coding agent's quota is left.
+
+Usage:
+  agent-usage [name]               Show every account, or one
+  agent-usage add [name] [dir]     Track a login; alone, list the ones found
+  agent-usage remove <name>        Stop tracking an account
+  agent-usage rename <old> <new>   Rename an account, keeping its history
+  agent-usage config [key value]   Show settings, or change one
+
+Options:
+      --json      Print JSON instead of text
+      --fresh     Read live now, skipping the 60 s cache
+  -h, --help      Show help
+  -V, --version   Show version and build commit
+
+Config keys:
+  work_days   1 to 7
+  order       Account names in display order: a,b,c
+
+Verdicts:
+  ok      Inside today's budget
+  tight   Under half a day of budget left, or burning fast
+  over    Nothing left of today's budget
+  out     Week or session used up until it resets
+  cached  No live reading, last known numbers shown
+  error   No reading at all
+
+Exit codes:
+  0  Output is complete, cached rows included
+  1  The named account, or every account, has no reading
+  2  Bad command, unknown account or broken config
+
+Inside Claude Code, * marks the account the session runs on.
+Config: ~/.config/agent-usage/config.json

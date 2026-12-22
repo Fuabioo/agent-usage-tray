@@ -2,8 +2,7 @@
 //!
 //! Every CLI run is a fresh process, so polling and manual refreshes would otherwise keep hitting
 //! a source that is already limiting us, which can keep the limit in place. The state lives next
-//! to the snapshot cache at `$XDG_CACHE_HOME/agent-usage/<id>.backoff.json`, so each account backs
-//! off independently. While it is active, a fetch fails with `RateLimited` without any request,
+//! to the account's cached reading (see [`crate::store`]), so each account backs off independently. While it is active, a fetch fails with `RateLimited` without any request,
 //! and callers handle that exactly like a real 429.
 //!
 //! Persistence is best-effort. A missing or corrupt file, or a wait longer than any this module
@@ -11,11 +10,13 @@
 //! honoring a bad deadline could silence an agent indefinitely.
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use agent_usage_core::UsageError;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+
+use crate::store;
 
 /// The wait after the first 429. Doubles per consecutive 429, up to [`MAX_DELAY_SECS`].
 const BASE_DELAY_SECS: u64 = 300;
@@ -45,23 +46,13 @@ fn remaining_secs(state: &State, now: DateTime<Utc>) -> Option<u64> {
         .filter(|s| *s > 0 && *s <= MAX_DELAY_SECS)
 }
 
-/// Where `id`'s backoff state lives under the cache directory `dir`.
-pub fn state_path(dir: &Path, id: &str) -> PathBuf {
-    dir.join(format!("{id}.backoff.json"))
-}
-
 fn load(path: &Path) -> Option<State> {
     let contents = fs::read_to_string(path).ok()?;
     serde_json::from_str(&contents).ok()
 }
 
 fn store(path: &Path, state: &State) {
-    if let Some(dir) = path.parent() {
-        let _ = fs::create_dir_all(dir);
-    }
-    if let Ok(s) = serde_json::to_string(state) {
-        let _ = fs::write(path, s);
-    }
+    store::write_json(path, state);
 }
 
 /// Run `fetch` unless the state at `path` says to wait. A 429 extends the backoff and a success
@@ -105,15 +96,14 @@ pub fn guarded<T>(
 mod tests {
     use super::*;
     use std::cell::Cell;
+    use std::path::PathBuf;
 
     /// A state path in a directory unique to this test, emptied first.
     fn temp_path(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!(
-            "agent-usage-backoff-{}-{name}",
-            std::process::id()
-        ));
+        let dir =
+            std::env::temp_dir().join(format!("agent-usage-backoff-{}-{name}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
-        state_path(&dir, "claude")
+        dir.join("claude.backoff.json")
     }
 
     fn limited() -> Result<u8, UsageError> {

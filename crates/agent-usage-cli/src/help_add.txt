@@ -1,0 +1,15 @@
+Track a login by its config folder.
+
+Usage:
+  agent-usage add               List logins found here
+  agent-usage add <name> <dir>  Track that login
+  agent-usage add claude        Track ~/.claude
+  agent-usage add codex         Track ~/.codex
+
+Options:
+      --label <text>  Name shown in the app
+                      (default: the name, capitalized)
+
+The agent is read from the folder.
+Names: a-z, 0-9 and dashes, starting with a letter.
+Taken: add, remove, rename, config, help, all, list.

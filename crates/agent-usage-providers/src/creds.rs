@@ -1,85 +1,53 @@
-//! Shared credential-reading helpers.
-//!
-//! Reading a token from a file, expanding `~`, and (on macOS) falling back to the login
-//! Keychain are the same chore for every file-based agent, so they live here. Agent-specific
-//! JSON shapes (which field holds the token) stay in each provider module.
+//! Reading stored credentials. Errors say what went wrong, never what was read.
 
-use std::path::{Path, PathBuf};
+use std::io::ErrorKind;
+use std::path::Path;
 
 use agent_usage_core::UsageError;
+use serde_json::Value;
 
-/// Expand a leading `~/` (or bare `~`) to `$HOME`; other paths pass through unchanged.
-pub fn expand_tilde(path: &str) -> PathBuf {
-    if let Ok(home) = std::env::var("HOME") {
-        if path == "~" {
-            return PathBuf::from(home);
-        }
-        if let Some(suffix) = path.strip_prefix("~/") {
-            return PathBuf::from(home).join(suffix);
-        }
+/// A JSON credentials file, or `None` when it does not exist.
+pub fn read_json(path: &Path) -> Result<Option<Value>, UsageError> {
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    match std::fs::read_to_string(path) {
+        Ok(text) => parse_json(&text, &name).map(Some),
+        Err(e) if matches!(e.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => Ok(None),
+        Err(e) => Err(UsageError::Credentials(format!("{name}: {e}"))),
     }
-    PathBuf::from(path)
 }
 
-/// Read a file's contents as a string, mapping IO failure onto [`UsageError::CredentialsRead`].
-pub fn read_file(path: &Path) -> Result<String, UsageError> {
-    std::fs::read_to_string(path)
-        .map_err(|e| UsageError::CredentialsRead(format!("{}: {}", path.display(), e)))
+pub fn parse_json(text: &str, what: &str) -> Result<Value, UsageError> {
+    serde_json::from_str(text)
+        .map_err(|_| UsageError::Credentials(format!("{what} is not valid JSON")))
 }
 
-/// Read a credentials value from the macOS login Keychain via the `security` tool.
-///
-/// `account` disambiguates when one service holds several entries (one per login): it maps to
-/// `security`'s `-a` attribute. `None` matches the service's sole/first entry — the single-account
-/// case. Returns the raw stored string (which may be JSON or a bare token); callers parse it.
+/// Read a login Keychain entry through the `security` tool, which Claude Code also uses to write
+/// it, so no access prompt appears. `None` when there is no such entry.
 #[cfg(target_os = "macos")]
-pub fn read_keychain(service: &str, account: Option<&str>) -> Result<String, UsageError> {
-    use std::process::Command;
+pub fn read_keychain(service: &str) -> Result<Option<String>, UsageError> {
+    /// `errSecItemNotFound`, as `security` reports it.
+    const NOT_FOUND: i32 = 44;
 
-    let mut args = vec!["find-generic-password", "-s", service];
-    if let Some(acct) = account {
-        args.push("-a");
-        args.push(acct);
-    }
-    args.push("-w");
-
-    let output = Command::new("/usr/bin/security")
-        .args(&args)
+    let output = std::process::Command::new("/usr/bin/security")
+        .args(["find-generic-password", "-s", service, "-w"])
         .output()
-        .map_err(|e| UsageError::CredentialsRead(format!("could not run security: {e}")))?;
-
+        .map_err(|e| UsageError::Credentials(format!("could not run security: {e}")))?;
+    if output.status.code() == Some(NOT_FOUND) {
+        return Ok(None);
+    }
     if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        let which = match account {
-            Some(acct) => format!("item '{service}' (account '{acct}')"),
-            None => format!("item '{service}'"),
-        };
-        return Err(UsageError::CredentialsRead(format!(
-            "Keychain {which} not found: {}",
-            stderr.trim()
+        let reason = String::from_utf8_lossy(&output.stderr);
+        return Err(UsageError::Credentials(format!(
+            "the Keychain did not answer: {}",
+            reason.trim()
         )));
     }
-
-    let blob = String::from_utf8_lossy(&output.stdout).trim().to_string();
-    if blob.is_empty() {
-        return Err(UsageError::CredentialsMissingToken);
-    }
-    Ok(blob)
+    let blob = String::from_utf8_lossy(&output.stdout);
+    Ok(Some(blob.trim().to_string()))
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn tilde_absolute_passthrough() {
-        assert_eq!(expand_tilde("/abs/x"), PathBuf::from("/abs/x"));
-    }
-
-    #[test]
-    fn tilde_expands_home() {
-        std::env::set_var("HOME", "/home/test");
-        assert_eq!(expand_tilde("~/x"), PathBuf::from("/home/test/x"));
-        assert_eq!(expand_tilde("~"), PathBuf::from("/home/test"));
-    }
+/// Only macOS has a Keychain; elsewhere the credentials file is the only place.
+#[cfg(not(target_os = "macos"))]
+pub fn read_keychain(_service: &str) -> Result<Option<String>, UsageError> {
+    Ok(None)
 }
