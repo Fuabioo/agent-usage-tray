@@ -95,9 +95,8 @@ import Testing
         popover.show(relativeTo: .zero, of: try #require(anchor.contentView), preferredEdge: .minY)
         try await Task.sleep(nanoseconds: 300_000_000)
         let view = try #require(popover.contentViewController?.view)
-        // The surface runs under the arrow and the edges; the content stays inside them.
-        #expect(view.safeAreaRect.width == PopoverView.width)
-        let height = view.safeAreaRect.height
+        #expect(view.frame.width == PopoverView.width)
+        let height = view.frame.height
         #expect(height > 290 && height < 330)
         try save(try #require(view.window?.contentView?.superview ?? view.window?.contentView), as: "popover-window")
 
@@ -106,7 +105,7 @@ import Testing
         store.refresh()
         try await wait { !store.isPolling }
         try await Task.sleep(nanoseconds: 500_000_000)
-        #expect(view.safeAreaRect.height < height)
+        #expect(view.frame.height < height)
         popover.close()
         anchor.orderOut(nil)
     }

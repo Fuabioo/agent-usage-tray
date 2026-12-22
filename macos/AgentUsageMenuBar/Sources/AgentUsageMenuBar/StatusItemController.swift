@@ -69,20 +69,40 @@ final class StatusItemController: NSObject {
     private func showPopover(from button: NSStatusBarButton) {
         store.refreshIfOld()
         // A new view each time, so the popover opens with its rows closed.
-        Self.fill(popover, with: PopoverView(store: store) { [weak self] destination in
-            self?.openSettings(destination)
-        })
+        let view = PopoverView(store: store) { [weak self] destination in self?.openSettings(destination) }
         // The menu bar's own appearance follows the wallpaper; the popover follows the system.
         popover.appearance = NSApp.effectiveAppearance
+        Self.show(popover, with: view, from: button)
+    }
+
+    static func show(_ popover: NSPopover, with view: PopoverView, from button: NSView) {
+        fill(popover, with: view)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-        popover.contentViewController?.view.window?.makeKey()
+        guard let content = popover.contentViewController?.view else { return }
+        content.window?.makeKey()
+        colorArrow(around: content)
+    }
+
+    /// Paint the frame around the content, arrow included, in the content's own color. The content
+    /// itself stays inside the frame: `hasFullSizeContent` would add safe-area margins to its size,
+    /// and the two then resize each other while the popover is open.
+    private static func colorArrow(around content: NSView) {
+        guard let frame = content.superview, !frame.subviews.contains(where: { $0 is SurfaceView }) else { return }
+        let surface = SurfaceView(frame: frame.bounds)
+        surface.autoresizingMask = [.width, .height]
+        frame.addSubview(surface, positioned: .below, relativeTo: content)
+    }
+
+    private final class SurfaceView: NSView {
+        override func draw(_ dirtyRect: NSRect) {
+            Theme.surface.setFill()
+            dirtyRect.fill()
+        }
     }
 
     static func makePopover() -> NSPopover {
         let popover = NSPopover()
         popover.behavior = .transient
-        // Lets the popover's own surface fill its arrow.
-        if #available(macOS 14.0, *) { popover.hasFullSizeContent = true }
         return popover
     }
 
