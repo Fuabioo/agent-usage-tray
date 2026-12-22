@@ -31,6 +31,8 @@ use crate::{creds, http};
 const USAGE_URL: &str = "https://chatgpt.com/backend-api/wham/usage";
 const AUTH_FILE: &str = "auth.json";
 const DAY_SECS: i64 = 86_400;
+/// 1 January 2100, past any reset a source could mean.
+const LATEST_RESET: i64 = 4_102_444_800;
 
 pub static AGENT: Agent = Agent {
     id: "codex",
@@ -115,6 +117,8 @@ fn parse_usage(body: &str) -> Result<Usage, UsageError> {
             used_pct: slot.used_percent,
             resets_at: slot
                 .reset_at
+                // Dates no window can have would overflow the arithmetic done on them.
+                .filter(|secs| (0..LATEST_RESET).contains(secs))
                 .and_then(|secs| chrono::DateTime::from_timestamp(secs, 0)),
         };
         let role = if is_week(slot.limit_window_seconds, slot_is_week) {
@@ -236,5 +240,17 @@ mod tests {
         let dir = TempDir::new();
         dir.write(AUTH_FILE, r#"{"github-oauth": {}}"#);
         assert!(!Codex.holds_login(dir.path()));
+    }
+
+    #[test]
+    fn a_reset_time_no_window_can_have_is_unknown() {
+        for reset_at in [-8_334_601_228_800i64, 8_210_266_876_799] {
+            let body = format!(
+                r#"{{"rate_limit": {{"primary_window": {{"used_percent": 31,
+                    "limit_window_seconds": 604800, "reset_at": {reset_at}}}}}}}"#
+            );
+            let week = parse_usage(&body).unwrap().week.unwrap();
+            assert_eq!(week.resets_at, None);
+        }
     }
 }

@@ -94,7 +94,7 @@ fn trend(
     let week = usage.week?;
     let mut history = store.history();
     if let Some(at) = record_at {
-        history.record(at, week.used_pct);
+        history.record(at, week.used_pct, week.resets_at);
         store.keep_history(&history);
     }
     history.trend(now, week.used_pct, week.resets_at)

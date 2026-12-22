@@ -39,6 +39,9 @@ const MIN_BURST_SPAN_SECS: i64 = 30 * 60;
 /// A reading this far below its predecessor means the window reset and a new cycle began.
 /// Utilization never falls within a cycle, so any real drop is a rollover.
 const RESET_DROP_PCT: f64 = 1.0;
+/// How far the reset time may move between two readings of the same cycle. Sources round it, and
+/// some only fix it on the first use of the window.
+const SAME_RESET_SECS: i64 = 3_600;
 
 /// One observation of a window's utilization at a point in time.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -77,6 +80,9 @@ pub struct Trend {
 pub struct History {
     #[serde(default)]
     pub samples: Vec<Sample>,
+    /// When the cycle the samples belong to resets, as of the last reading that said so.
+    #[serde(default)]
+    pub resets_at: Option<DateTime<Utc>>,
 }
 
 impl History {
@@ -84,9 +90,17 @@ impl History {
     ///
     /// Two series-level invariants are maintained here so every reader can assume them: samples
     /// are strictly increasing in time, and they all belong to the *current* cycle. A reading
-    /// below its predecessor means the window rolled over, and deltas spanning that boundary are
-    /// meaningless (they would read as negative consumption), so the series restarts.
-    pub fn record(&mut self, at: DateTime<Utc>, used_pct: f64) {
+    /// below its predecessor means the window rolled over, and a reset time that moved means that
+    /// or another login in the same folder. Deltas across either are meaningless, so the series
+    /// restarts.
+    pub fn record(&mut self, at: DateTime<Utc>, used_pct: f64, resets_at: Option<DateTime<Utc>>) {
+        if let (Some(old), Some(new)) = (self.resets_at, resets_at) {
+            if (new - old).num_seconds().abs() > SAME_RESET_SECS {
+                self.samples.clear();
+            }
+        }
+        self.resets_at = resets_at.or(self.resets_at);
+
         if let Some(last) = self.samples.last() {
             if used_pct + RESET_DROP_PCT < last.used_pct {
                 self.samples.clear();
@@ -226,7 +240,7 @@ mod tests {
         let mut h = History::default();
         for i in 0..count {
             let at = now - Duration::minutes(every_mins * (count - 1 - i));
-            h.record(at, step * i as f64);
+            h.record(at, step * i as f64, None);
         }
         h
     }
@@ -265,10 +279,10 @@ mod tests {
     fn burst_ignores_consumption_older_than_its_window() {
         let now = utc(2026, 7, 27, 18, 0);
         let mut h = History::default();
-        h.record(now - Duration::hours(20), 0.0);
-        h.record(now - Duration::hours(19), 40.0); // a big sitting, long ago
-        h.record(now - Duration::hours(3), 40.0);
-        h.record(now, 42.0); // only 2% in the burst window
+        h.record(now - Duration::hours(20), 0.0, None);
+        h.record(now - Duration::hours(19), 40.0, None); // a big sitting, long ago
+        h.record(now - Duration::hours(3), 40.0, None);
+        h.record(now, 42.0, None); // only 2% in the burst window
         let b = h.burst(now).unwrap();
         assert!((b.used_pct - 2.0).abs() < 0.001, "got {}", b.used_pct);
         assert_eq!(b.span, Duration::seconds(BURST_WINDOW_SECS));
@@ -280,9 +294,9 @@ mod tests {
     fn a_rate_is_measured_over_its_window_not_the_anchors_age() {
         let now = utc(2026, 7, 27, 18, 0);
         let mut h = History::default();
-        h.record(now - Duration::hours(30), 9.0); // last reading before the lookback opened
-        h.record(now - Duration::hours(6), 9.0);
-        h.record(now, 33.0); // 24% consumed, all of it inside the last day
+        h.record(now - Duration::hours(30), 9.0, None); // last reading before the lookback opened
+        h.record(now - Duration::hours(6), 9.0, None);
+        h.record(now, 33.0, None); // 24% consumed, all of it inside the last day
         let (rate, covered) = h.burn_per_day(now).unwrap();
         assert_eq!(covered, Duration::hours(24));
         assert!((rate - 24.0).abs() < 0.001, "got {rate}");
@@ -292,8 +306,8 @@ mod tests {
     fn a_series_that_stopped_before_the_window_reports_nothing() {
         let now = utc(2026, 7, 27, 18, 0);
         let mut h = History::default();
-        h.record(now - Duration::days(4), 10.0);
-        h.record(now - Duration::days(3), 40.0);
+        h.record(now - Duration::days(4), 10.0, None);
+        h.record(now - Duration::days(3), 40.0, None);
         // Nothing polled for three days: there is no rate to claim for the last 24 hours.
         assert!(h.burn_per_day(now).is_none());
         assert!(h.burst(now).is_none());
@@ -342,10 +356,28 @@ mod tests {
     fn a_window_reset_starts_a_fresh_series() {
         let now = utc(2026, 7, 27, 18, 0);
         let mut h = series(now - Duration::hours(1), 5, 60, 18.0); // climbs to 72%
-        h.record(now, 2.0); // the cycle rolled over
+        h.record(now, 2.0, None); // the cycle rolled over
         assert_eq!(h.samples.len(), 1);
         // The pre-reset climb must not leak into the new cycle's rate.
         assert!(h.burn_per_day(now).is_none());
+    }
+
+    /// Two logins used from one folder: the second one's higher reading is not consumption.
+    #[test]
+    fn a_moved_reset_time_starts_a_fresh_series() {
+        let now = utc(2026, 7, 27, 18, 0);
+        let reset = now + Duration::days(3);
+        let mut h = History::default();
+        h.record(now - Duration::hours(4), 5.0, Some(reset));
+        h.record(
+            now - Duration::hours(3),
+            6.0,
+            Some(reset + Duration::seconds(1)),
+        );
+        assert_eq!(h.samples.len(), 2);
+        h.record(now, 40.0, Some(reset + Duration::days(1)));
+        assert_eq!(h.samples.len(), 1);
+        assert!(h.burst(now).is_none());
     }
 
     #[test]
@@ -353,7 +385,7 @@ mod tests {
         let now = utc(2026, 7, 27, 18, 0);
         let mut h = History::default();
         for i in 0..50 {
-            h.record(now - Duration::minutes(50 - i), 25.0);
+            h.record(now - Duration::minutes(50 - i), 25.0, None);
         }
         // A run of identical readings keeps only its endpoints.
         assert_eq!(h.samples.len(), 2);
@@ -365,10 +397,10 @@ mod tests {
     fn out_of_order_and_duplicate_polls_are_dropped() {
         let now = utc(2026, 7, 27, 18, 0);
         let mut h = History::default();
-        h.record(now - Duration::hours(1), 10.0);
-        h.record(now, 12.0);
-        h.record(now - Duration::minutes(30), 11.0); // late arrival
-        h.record(now, 12.0); // duplicate timestamp
+        h.record(now - Duration::hours(1), 10.0, None);
+        h.record(now, 12.0, None);
+        h.record(now - Duration::minutes(30), 11.0, None); // late arrival
+        h.record(now, 12.0, None); // duplicate timestamp
         assert_eq!(h.samples.len(), 2);
         assert_eq!(h.samples.last().unwrap().used_pct, 12.0);
     }
@@ -377,9 +409,9 @@ mod tests {
     fn samples_beyond_retention_are_pruned() {
         let now = utc(2026, 7, 27, 18, 0);
         let mut h = History::default();
-        h.record(now - Duration::days(9), 1.0);
-        h.record(now - Duration::days(2), 2.0);
-        h.record(now, 3.0);
+        h.record(now - Duration::days(9), 1.0, None);
+        h.record(now - Duration::days(2), 2.0, None);
+        h.record(now, 3.0, None);
         assert_eq!(h.samples.len(), 2);
         assert!(h.samples.iter().all(|s| s.at >= now - Duration::days(8)));
     }

@@ -10,7 +10,7 @@ use agent_usage_core::UsageError;
 const TIMEOUT: Duration = Duration::from_secs(30);
 
 /// Maximum `Retry-After` we will report back (seconds); guards against absurd server values.
-const MAX_RETRY_AFTER_SECS: u64 = 300;
+const MAX_RETRY_AFTER_SECS: u64 = 3600;
 
 /// A single header to send with the request.
 pub type Header<'a> = (&'a str, &'a str);

@@ -45,6 +45,9 @@ USED_TAGS=$(gh release list --repo "$SRC" --limit 1000 --json tagName --jq '.[].
 if grep -qxF "$TAG" <<< "$USED_TAGS"; then
   refuse "$TAG is already on $SRC; bump the version in Cargo.toml"
 fi
+# An existing tag would win over --target, and the release would point at another commit.
+REMOTE_TAG=$(git ls-remote --tags origin "refs/tags/$TAG")
+[ -z "$REMOTE_TAG" ] || refuse "the tag $TAG already exists on origin"
 cargo metadata --locked --format-version 1 > /dev/null || die "Cargo.lock does not match Cargo.toml"
 
 T=$(mktemp -d)
@@ -162,8 +165,12 @@ if $DRY_RUN; then
   exit 0
 fi
 
-gh release create "$TAG" --repo "$SRC" --target "$REV" --title "Agent Usage $VER" \
-  --notes "Agent Usage $VER, menu bar app and CLI, built from commit $REV. Install: \`brew tap fuabioo/tap && brew trust --cask fuabioo/tap/agent-usage && brew install --cask fuabioo/tap/agent-usage\`." "$T/$ZIP"
+# The release stays a draft until the tap is ready to be pushed, so a failure before that leaves
+# nothing public. The cask is pushed last: its download has to exist first.
 git -C "$T/tap" commit -q -m "agent-usage $VER"
-git -C "$T/tap" push -q
+git -C "$T/tap" push -q --dry-run
+gh release create "$TAG" --draft --repo "$SRC" --target "$REV" --title "Agent Usage $VER" \
+  --notes "Agent Usage $VER, menu bar app and CLI, built from commit $REV. Install: \`brew tap fuabioo/tap && brew trust --cask fuabioo/tap/agent-usage && brew install --cask fuabioo/tap/agent-usage\`." "$T/$ZIP"
+gh release edit "$TAG" --repo "$SRC" --draft=false > /dev/null
+git -C "$T/tap" push -q || die "$TAG is published but the tap is not updated. Delete the release and its tag, then run this again"
 echo "published $TAG ($REV): brew install --cask fuabioo/tap/agent-usage"

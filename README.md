@@ -195,18 +195,15 @@ refused command prints `{"error": {"kind", "message", …}}` on stdout and exits
 - **Settings**: *General* (work days, start at login, command line link), *Accounts* (add, rename, reorder,
   stop tracking, show in the menu bar) and *Menu bar* (the mode, with a preview).
 
-<details>
-<summary><b>Screenshots of version 0.1</b>: the old look, until new ones are taken</summary>
+<table>
+<tr>
+  <td width="34%"><img alt="Popover with Claude Code opened: 33% left today, day 3 of 4" src="docs/images/popover.webp" /></td>
+  <td width="33%"><img alt="Accounts pane: three logins, with Personal selected" src="docs/images/settings-accounts.webp" /></td>
+  <td width="33%"><img alt="Menu bar pane: a preview above the three modes" src="docs/images/settings-menu-bar.webp" /></td>
+</tr>
+</table>
 
-<br/>
-
-![Version 0.1: menu bar item and dashboard](docs/images/menu-bar-and-dashboard.webp)
-
-![Version 0.1: settings window](docs/images/settings.webp)
-
-![Version 0.1: per-agent settings](docs/images/settings-agent-sections.webp)
-
-</details>
+<sub>Rendered from the app with sample data.</sub>
 
 ## 🎨 How pace works
 

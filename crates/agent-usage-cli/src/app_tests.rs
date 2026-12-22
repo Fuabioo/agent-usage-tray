@@ -712,6 +712,26 @@ fn the_upgrade_reports_on_stderr_and_carries_the_history_over() {
     assert_eq!(machine.account("personal")["near"]["used_pct"], 4);
 }
 
+#[test]
+fn an_old_history_is_not_given_to_another_folder() {
+    let machine = Machine::new();
+    let at = |h| (machine.now - Duration::hours(h)).to_rfc3339();
+    let history = json!({"samples": [
+        {"at": at(4), "used_pct": 1.0}, {"at": at(1), "used_pct": 20.0}
+    ]});
+    std::fs::create_dir_all(machine.cache()).unwrap();
+    std::fs::write(
+        machine.cache().join("claude-personal.history.json"),
+        history.to_string(),
+    )
+    .unwrap();
+    machine.login(".claude-other", "claude");
+    machine.ok("add personal ~/.claude-other");
+    machine.answer(".claude-other", Ok(24.0));
+    let entry = machine.account("personal");
+    assert!(entry.get("burn").is_none() && entry.get("near").is_none());
+}
+
 // --- version ---
 
 #[test]

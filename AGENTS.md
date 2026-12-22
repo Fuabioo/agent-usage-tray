@@ -129,7 +129,8 @@ pinned by tests in `cli/src/entry.rs`; the Swift side is `Model.swift`. Change t
 past weekly readings.
 
 - Only live fetches are recorded. Recording a reused reading would flatten the rate.
-- A drop of more than 1 point means the week reset, so the series restarts. Samples expire after 8 days.
+- A drop of more than 1 point, or a reset time that moved by over an hour, means a new week or another
+  login in the same folder, so the series restarts. Samples expire after 8 days.
 - When the first sample is older than the window, its value counts but the divisor is the window length.
 
 ### Rate limits
@@ -192,7 +193,7 @@ does not clear it.
 
 Bump `[workspace.package] version`, push to `main`, run `scripts/brew-release.sh` (Apple Silicon only). It
 builds the app with the home directory remapped out of embedded paths, attaches the zip to a `vX.Y.Z` release
-here, writes `Casks/agent-usage.rb` on `Fuabioo/homebrew-tap` and removes the old formula. It refuses a dirty
+here (a draft until the tap is ready), writes `Casks/agent-usage.rb` on `Fuabioo/homebrew-tap` and removes the old formula. It refuses a dirty
 tree, a HEAD that is not on `origin/main` and a version already released. `--dry-run` publishes nothing and
 leaves the result in `macos/build/release`. No cask has been released yet.
 

@@ -391,7 +391,8 @@ impl App {
     }
 
     /// Take over the history the app kept for this login when accounts lived in its preferences,
-    /// under an id made of the agent and the name.
+    /// under an id made of the agent and the name. Only when the folder carries that id too: the
+    /// files do not say which login they are from, and a name can be given to any folder.
     fn adopt_history(&self, account: &Account) {
         let prefix = format!("{}-", account.agent.id);
         let old_id = if account.name.starts_with(&prefix) {
@@ -399,7 +400,10 @@ impl App {
         } else {
             prefix + &account.name
         };
-        Store::new(&self.cache_dir, account).adopt(&old_id);
+        let folder = account.dir.file_name().and_then(|name| name.to_str());
+        if folder.and_then(|name| name.strip_prefix('.')) == Some(old_id.as_str()) {
+            Store::new(&self.cache_dir, account).adopt(&old_id);
+        }
     }
 
     fn add_command(&self, account: &Account) -> String {

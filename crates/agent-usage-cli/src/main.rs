@@ -1,7 +1,8 @@
 //! `agent-usage`: how much of each coding agent's quota is left.
 //!
 //! See `help.txt` for the command surface. Text is the default output; `--json` prints exactly one
-//! document on stdout, errors included, so a frontend can always parse the result.
+//! document on stdout, errors included, so a frontend can always parse the result. Only `--help` is
+//! text either way.
 
 mod app;
 mod args;

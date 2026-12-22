@@ -244,6 +244,11 @@ impl ConfigFile {
             .back_up(raw)
             .map_err(|e| self.error(format!("could not keep a copy before upgrading: {e}")))?;
         self.write(&parsed.config)?;
+        // Behind a symlink the copy is beside the real file, so its name alone would not find it.
+        let backup = match fs::read_link(&self.path) {
+            Ok(_) => self.home.shorten(&self.real_path().with_file_name(backup)),
+            Err(_) => backup,
+        };
         *self.notice.borrow_mut() = Some(notice(&parsed, &backup));
         Ok(parsed.config)
     }
@@ -285,9 +290,11 @@ impl ConfigFile {
     }
 
     /// Where the bytes live. The config may be a symlink into a dotfiles folder, and a rename onto
-    /// the link itself would replace it with a plain file.
+    /// the link itself would replace it with a plain file, also when its target does not exist yet.
     fn real_path(&self) -> PathBuf {
-        fs::canonicalize(&self.path).unwrap_or_else(|_| self.path.clone())
+        fs::canonicalize(&self.path)
+            .or_else(|_| fs::read_link(&self.path).map(|to| self.path.with_file_name(to)))
+            .unwrap_or_else(|_| self.path.clone())
     }
 
     fn lock(&self) -> Result<File, ConfigError> {
@@ -1092,5 +1099,35 @@ config.v1.bak.json. Delete it once the key is revoked."
             .unwrap();
         assert!(fs::symlink_metadata(&link).unwrap().is_symlink());
         assert!(!dotfiles.read("config.json").contains("codex"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_config_linked_to_a_missing_file_is_written_through_the_link() {
+        let (sandbox, dotfiles) = (Sandbox::new(), Sandbox::new());
+        let link = sandbox.0.join("config.json");
+        std::os::unix::fs::symlink(dotfiles.0.join("config.json"), &link).unwrap();
+        sandbox
+            .file()
+            .update(|config| {
+                config.accounts.pop();
+                Ok::<_, ConfigError>(())
+            })
+            .unwrap();
+        assert!(fs::symlink_metadata(&link).unwrap().is_symlink());
+        assert_eq!(dotfiles.names(), ["config.json"]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_copy_kept_behind_a_symlink_is_reported_with_its_folder() {
+        let (sandbox, dotfiles) = (Sandbox::new(), Sandbox::with(VERSION_1));
+        let link = sandbox.0.join("config.json");
+        std::os::unix::fs::symlink(dotfiles.0.join("config.json"), link).unwrap();
+        let file = sandbox.file();
+        file.load().unwrap();
+        let folder = dotfiles.0.file_name().unwrap().to_str().unwrap();
+        let notice = file.take_notice().unwrap();
+        assert!(notice.contains(&format!("{folder}/config.v1.bak.json")));
     }
 }
