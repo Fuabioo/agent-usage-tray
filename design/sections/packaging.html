@@ -1,0 +1,198 @@
+<style>
+  #sec-packaging code, #sec-packaging pre { font-family: var(--au-mono); }
+  #sec-packaging code { background: var(--au-control); border-radius: var(--au-radius-sm); padding: 0 var(--au-space-1); }
+  #sec-packaging .pk-split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--au-space-4); align-items: start; }
+  #sec-packaging .pk-panel { background: var(--au-surface); border: 1px solid var(--au-stroke-subtle); border-radius: var(--au-radius-lg); padding: var(--au-space-4); }
+  #sec-packaging .pk-panel > h4 { margin: 0 0 var(--au-space-3); font-size: var(--au-size-caption); letter-spacing: 0.06em; text-transform: uppercase; color: var(--au-text-3); }
+  #sec-packaging .pk-flow { display: flex; flex-direction: column; gap: var(--au-space-2); }
+  #sec-packaging .pk-node { border: 1px solid var(--au-stroke); border-radius: var(--au-radius-md); padding: var(--au-space-2) var(--au-space-3); background: var(--au-surface-subtle); }
+  #sec-packaging .pk-node b { display: block; }
+  #sec-packaging .pk-node span { font-family: var(--au-mono); font-size: var(--au-size-caption); color: var(--au-text-2); overflow-wrap: anywhere; }
+  #sec-packaging .pk-node.pk-bad { border-color: var(--au-red); background: var(--au-red-soft); }
+  #sec-packaging .pk-node.pk-good { border-color: var(--au-green); background: var(--au-green-soft); }
+  #sec-packaging .pk-link { font-size: var(--au-size-caption); color: var(--au-text-2); padding-left: var(--au-space-4); }
+  #sec-packaging .pk-link::before { content: "\2193  "; }
+  #sec-packaging .pk-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--au-space-2); }
+  #sec-packaging .pk-verdict { margin-top: var(--au-space-3); font-size: var(--au-size-caption); color: var(--au-text-2); }
+  #sec-packaging pre { background: var(--au-terminal); color: var(--au-terminal-text); border-radius: var(--au-radius-md); padding: var(--au-space-4); margin: 0; border: 1px solid var(--au-terminal-stroke); overflow-x: auto; font-size: var(--au-size-caption); line-height: 1.6; }
+  #sec-packaging pre i { font-style: normal; color: var(--au-terminal-dim); }
+  #sec-packaging td.pk-n { font-family: var(--au-mono); text-align: right; white-space: nowrap; }
+  #sec-packaging ol.pk-steps { list-style: none; counter-reset: pk; display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--au-space-2); padding: 0; margin: 0; }
+  #sec-packaging ol.pk-steps li { counter-increment: pk; background: var(--au-surface); border: 1px solid var(--au-stroke-subtle); border-radius: var(--au-radius-md); padding: var(--au-space-3); }
+  #sec-packaging ol.pk-steps li::before { content: counter(pk); display: block; font-family: var(--au-mono); font-size: var(--au-size-caption); color: var(--au-accent-text); margin-bottom: var(--au-space-1); }
+  #sec-packaging ol.pk-steps b { display: block; margin-bottom: var(--au-space-1); }
+  #sec-packaging ol.pk-steps span { color: var(--au-text-2); font-size: var(--au-size-caption); }
+  #sec-packaging .pk-tag { font-size: var(--au-size-caption); border-radius: var(--au-radius-pill); padding: 0 var(--au-space-2); background: var(--au-yellow-soft); color: var(--au-yellow); white-space: nowrap; }
+  #sec-packaging .gate { margin: var(--au-space-3) 0; }
+  @media (max-width: 760px) {
+    #sec-packaging .pk-split, #sec-packaging ol.pk-steps { grid-template-columns: 1fr; }
+  }
+</style>
+
+<p class="key">One bundle, <code>Agent Usage.app</code>, holds the menu bar app and the CLI. Homebrew installs it as a cask and links
+<code>agent-usage</code> into it, so the two can no longer drift.</p>
+
+<div class="pk-split">
+  <div class="pk-panel" aria-label="Before: two installs">
+    <h4>Today: two installs</h4>
+    <div class="pk-pair">
+      <div class="pk-flow">
+        <div class="pk-node"><b>Shell</b><span>agent-usage</span></div>
+        <div class="pk-link">symlink</div>
+        <div class="pk-node pk-bad"><b>Homebrew formula</b><span>Cellar/agent-usage/0.1.0/bin/agent-usage</span><span> · built 20 Nov</span></div>
+      </div>
+      <div class="pk-flow">
+        <div class="pk-node"><b>Menu bar app</b><span>~/Applications/AgentUsageMenuBar.app</span></div>
+        <div class="pk-link">spawns</div>
+        <div class="pk-node pk-bad"><b>Copy in the app</b><span>Contents/Resources/agent-usage</span><span> · built 31 Jul</span></div>
+      </div>
+    </div>
+    <p class="pk-verdict">Both print <code>agent-usage 0.1.0</code>, yet they are builds four months apart. The version string cannot
+    show the drift.</p>
+  </div>
+
+  <div class="pk-panel" aria-label="After: one install">
+    <h4>Proposed: one install</h4>
+    <div class="pk-pair">
+      <div class="pk-flow">
+        <div class="pk-node"><b>Shell</b><span>agent-usage</span></div>
+        <div class="pk-link">symlink, made by the cask</div>
+      </div>
+      <div class="pk-flow">
+        <div class="pk-node"><b>Menu bar app</b><span>Contents/MacOS/Agent Usage</span></div>
+        <div class="pk-link">spawns its sibling</div>
+      </div>
+    </div>
+    <div class="pk-node pk-good" style="margin-top: var(--au-space-2)"><b>One CLI, inside the app</b>
+      <span>/Applications/Agent Usage.app/Contents/MacOS/agent-usage</span></div>
+    <p class="pk-verdict">One release, one build, one signature. Upgrading the app upgrades the command.</p>
+  </div>
+</div>
+
+<h3>Bundle layout</h3>
+<div class="pk-split">
+<pre>/Applications/Agent Usage.app/Contents/
+  Info.plist            <i>id dev.fuabioo.AgentUsageMenuBar (kept)</i>
+  MacOS/
+    Agent Usage         <i>Swift, menu bar app (CFBundleExecutable)</i>
+    agent-usage         <i>Rust, the CLI; PATH links here</i>
+  Resources/
+    claude.pdf  claude-alt.pdf  codex.pdf
+  _CodeSignature/       <i>ad-hoc, CLI signed first, then the bundle</i>
+
+/opt/homebrew/bin/agent-usage  <i>-> the CLI above</i></pre>
+<table>
+  <tr><th>Decision</th><th>Why</th></tr>
+  <tr><td>Name <code>Agent Usage.app</code>, in <code>/Applications</code></td><td>Already the display name. <code>/Applications</code> is the cask default, so the link target is one fixed path.</td></tr>
+  <tr><td>Bundle id unchanged</td><td>Keeps the app's saved settings across the move. Launch at login is switched on again by hand.</td></tr>
+  <tr><td>Two executables, not one that switches on its name</td><td>Swift and Rust are separate toolchains, ADR-004 keeps JSON as the seam, and Linux ships the same Rust binary alone.</td></tr>
+  <tr><td>CLI in <code>Contents/MacOS</code>, not <code>Resources</code></td><td>Where rex keeps its binary, and where code is signed as code.</td></tr>
+  <tr><td>App runs only its sibling CLI</td><td>Drop the PATH fallback in <code>DataController</code>: a missing sibling is an error, never a quiet run of some other build. <code>$AGENT_USAGE_BIN</code> stays for development.</td></tr>
+  <tr><td>No updater in the app</td><td>Homebrew upgrades it. An unnotarized app replacing itself is one more thing to break.</td></tr>
+</table>
+</div>
+<p>rex, read only: <code>~/.local/bin/rex</code> links to <code>…/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex</code>. Its app
+downloads its own versions, so it needs a <code>Current</code> folder. Homebrew gives us the same stable path for free.</p>
+
+<h3>Who makes the link</h3>
+<table>
+  <tr><th>Install</th><th>Link</th><th>Made by</th><th>Removed by</th></tr>
+  <tr><td>Homebrew cask (the normal path)</td><td><code>/opt/homebrew/bin/agent-usage</code>, the path in use today</td><td>cask <code>binary</code> stanza, at install</td><td><code>brew uninstall --cask</code></td></tr>
+  <tr><td>Built from source or dragged in</td><td><code>~/.local/bin/agent-usage</code></td><td>Settings, on an explicit click</td><td>Settings, same row</td></tr>
+  <tr><td>Linux</td><td>none; the binary itself is on PATH</td><td><code>cargo install</code> or the applet package</td><td>the same</td></tr>
+</table>
+<p>The app never creates a link on its own and never replaces a file or a link it did not make. It only reports what
+<code>agent-usage</code> on PATH resolves to.</p>
+
+<h3>Install and upgrade</h3>
+<ol class="pk-steps">
+  <li><b>Release</b><span>One script builds CLI and app at one commit, stamps the version from <code>Cargo.toml</code> into <code>Info.plist</code>, signs, zips, publishes, writes the cask.</span></li>
+  <li><b>Install</b><span><code>brew tap fuabioo/tap</code>, <code>brew trust --cask fuabioo/tap/agent-usage</code>, then <code>brew install --cask fuabioo/tap/agent-usage</code>. App lands in <code>/Applications</code>, link in brew's bin.</span></li>
+  <li><b>First launch</b><span>macOS blocks an unnotarized download once. See the gate below.</span></li>
+  <li><b>Upgrade</b><span><code>brew upgrade --cask agent-usage</code> quits the app, swaps the bundle, relinks. Reopen the app.</span></li>
+</ol>
+
+<details class="more"><summary>Cask sketch and what happens to the formula</summary>
+<pre>cask "agent-usage" do
+  version "0.2.0"
+  sha256 "..."
+  url "https://github.com/Fuabioo/agent-usage-tray/releases/download/v#{version}/Agent-Usage-#{version}-arm64.zip"
+  name "Agent Usage"
+  desc "Usage and pace of AI coding agents: menu bar app and CLI"
+  homepage "https://github.com/Fuabioo/agent-usage-tray"
+
+  depends_on arch: :arm64
+  depends_on macos: ">= :ventura"
+
+  app "Agent Usage.app"
+  binary "#{appdir}/Agent Usage.app/Contents/MacOS/agent-usage"
+
+  uninstall quit: "dev.fuabioo.AgentUsageMenuBar"
+  zap trash: ["~/.config/agent-usage", "~/Library/Preferences/dev.fuabioo.AgentUsageMenuBar.plist"]
+end</pre>
+<p>The formula is deleted from the tap and a <code>tap_migrations.json</code> entry points its name at the cask.
+<code>scripts/brew-release.sh</code> and <code>macos/build-app.sh</code> merge into the one release script.</p></details>
+
+<div class="gate" id="gate-gatekeeper">
+  <b>Gate 1: Gatekeeper.</b> Homebrew quarantines every cask download. It deprecated <code>--no-quarantine</code> in 5.0, and the
+  installed <code>brew install</code> no longer lists it; the release that removed it is not confirmed. The app is ad-hoc
+  signed and not notarized, so macOS 15 and later block the first launch until you allow it in System Settings, Privacy and Security,
+  Open Anyway. The formula never had this, because formulae are not quarantined.
+  <br><b>Pick:</b> the cask clears the quarantine flag on its own app in a <code>postflight</code> step, stated in the README. It is your
+  tap and your build. <span class="pk-tag">not verified on this Homebrew</span>
+  <br><b>Alternative:</b> pay for a Developer ID and notarize; no flag clearing, no prompt, and the app could later update itself.
+  <br><b>Rejected:</b> a formula that installs the app into the Cellar. No quarantine, but the app path changes on every upgrade, which
+  breaks launch at login.
+</div>
+
+<div class="gate" id="gate-name">
+  <b>Gate 2: bundle name on disk.</b> <b>Pick:</b> <code>Agent Usage.app</code>, matching the display name.
+  <b>Alternative:</b> keep <code>AgentUsageMenuBar.app</code>; no space in the link target, but an internal name stays user facing.
+</div>
+
+<details class="more"><summary>When it goes wrong: eight cases and their recovery</summary>
+<table>
+  <tr><th>Case</th><th>What happens</th><th>Recovery</th></tr>
+  <tr><td>App moved out of <code>/Applications</code></td><td>The link dangles. The shell reports no such file. Nothing stale runs.</td><td>Move it back, or <code>brew reinstall --cask agent-usage</code>. Settings shows "command not linked to this app".</td></tr>
+  <tr><td>App deleted by hand</td><td>Same dangling link.</td><td><code>brew uninstall --cask agent-usage</code> clears the link.</td></tr>
+  <tr><td>Old formula still linked at install</td><td>The cask skips its link with a warning. The old CLI keeps answering.</td><td><code>brew uninstall --formula agent-usage</code>, then reinstall the cask. Settings flags the mismatch.</td></tr>
+  <tr><td>A second <code>agent-usage</code> earlier on PATH (cargo install)</td><td>The shell runs that one, not the app's.</td><td>Settings shows the resolved path and its build; the owner removes the extra copy.</td></tr>
+  <tr><td>Upgrade while the app runs</td><td>The cask quits it first. It does not reopen itself.</td><td>Open it again. Launch at login covers the next boot.</td></tr>
+  <tr><td>An old 0.1.0 copy runs after the config upgrade</td><td>It fails on the upgraded config file. It shows an error, not wrong numbers.</td><td>Remove the old copy.</td></tr>
+  <tr><td>Rolling back to 0.1.0</td><td>Not automatic. The old binary cannot read the upgraded file.</td><td>Uninstall the cask, copy <code>config.v1.bak.json</code> back over <code>config.json</code> by hand, reinstall the old build.</td></tr>
+  <tr><td>Sibling CLI missing from the bundle</td><td>The app shows an error state. It does not fall back to PATH.</td><td>Reinstall.</td></tr>
+</table></details>
+
+<h3>Moving this Mac over, once</h3>
+<ol class="pk-steps">
+  <li><b>Quit the old app</b><span>Quit the running menu bar app and switch its launch at login off.</span></li>
+  <li><b>Remove both old copies</b><span>Delete <code>~/Applications/AgentUsageMenuBar.app</code> and run <code>brew uninstall --formula agent-usage</code>. Nothing old is left to run.</span></li>
+  <li><b>Trust and install</b><span><code>brew trust --cask fuabioo/tap/agent-usage</code>, then <code>brew install --cask fuabioo/tap/agent-usage</code>. The formula's trust does not cover the cask.</span></li>
+  <li><b>Check</b><span>Open the app, switch launch at login on again, confirm Settings shows the command linked to this app.</span></li>
+</ol>
+<p>The order matters. The new CLI upgrades the config file on its first run, and a 0.1.0 binary then fails on it. So both old
+copies go before the new one starts.</p>
+<p>The app's saved settings survive because the bundle id is unchanged. Other machines get the automatic tap migration on their next
+<code>brew update</code>; its behaviour with an untrusted cask is not verified, so the README carries these four steps too.</p>
+
+<details class="more"><summary>Size of removing Charm Hyper: about 25 files, by file</summary>
+<table>
+  <tr><th>File</th><th>What goes</th><th>Lines hit</th></tr>
+  <tr><td><code>crates/agent-usage-providers/src/hyper.rs</code></td><td>Whole file</td><td class="pk-n">721 (file)</td></tr>
+  <tr><td><code>crates/agent-usage-providers/src/lib.rs</code></td><td>Module, export, registry entry, test</td><td class="pk-n">7</td></tr>
+  <tr><td><code>crates/agent-usage-cli/src/main.rs</code></td><td><code>--reset-time</code>, <code>--total-credits</code>, <code>--hyper-api-key</code>, <code>HYPER_*</code>, tests</td><td class="pk-n">93</td></tr>
+  <tr><td><code>crates/agent-usage-cli/src/output.rs</code></td><td>Credit lines in the status view</td><td class="pk-n">23</td></tr>
+  <tr><td><code>crates/agent-usage-core/src/config.rs</code></td><td>Three keys; old configs must still load</td><td class="pk-n">55</td></tr>
+  <tr><td><code>crates/agent-usage-core/src/provider.rs</code></td><td>API key, reset time, total credits options</td><td class="pk-n">9</td></tr>
+  <tr><td><code>crates/agent-usage-core/src/schema.rs</code>, <code>pace.rs</code>, <code>projection.rs</code>, <code>lib.rs</code></td><td>Credit pool metric, pool color, pool projection (112-line file). Only Hyper uses them.</td><td class="pk-n">24, 10, 11, 2</td></tr>
+  <tr><td><code>Sources/…/SettingsView.swift</code></td><td>Hyper settings block</td><td class="pk-n">53</td></tr>
+  <tr><td><code>Sources/…/DataController.swift</code></td><td>Hyper flags and config mirroring</td><td class="pk-n">38</td></tr>
+  <tr><td><code>Sources/…/Settings.swift</code></td><td>Hyper stored settings</td><td class="pk-n">19</td></tr>
+  <tr><td><code>Sources/…/DashboardView.swift</code>, <code>Model.swift</code>, <code>StatusItemController.swift</code>, <code>Assets.swift</code></td><td>Credit pool display and decoding</td><td class="pk-n">16, 7, 6, 1</td></tr>
+  <tr><td><code>Resources/agents/hyper.svg</code>, <code>hyper.pdf</code></td><td>Both files; also drops out of the bundle</td><td class="pk-n">2 files</td></tr>
+  <tr><td><code>README.md</code>, <code>AGENTS.md</code></td><td>Hyper sections and examples</td><td class="pk-n">37, 52</td></tr>
+  <tr><td><code>docs/ADR/001</code>, <code>002</code></td><td>Mark the credit pool parts superseded</td><td class="pk-n">8, 1</td></tr>
+  <tr><td><code>scripts/brew-release.sh</code>, <code>.claude/skills/plan-and-review/SKILL.md</code></td><td>Description strings</td><td class="pk-n">2, few</td></tr>
+</table>
+<p>About 25 files and roughly 1,200 lines, 721 of them one deleted file. Counts are lines matching Hyper, credit or pool words, so
+treat them as an upper bound.</p></details>

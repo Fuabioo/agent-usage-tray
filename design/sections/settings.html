@@ -1,0 +1,676 @@
+<p class="key">Settings becomes three panes: General, Accounts and Menu bar. Nothing scrolls with three accounts. Accounts are found, not typed. Every setting of today is kept, automated or deleted below.</p>
+
+<style>
+#sec-settings [hidden] { display: none !important; }
+#sec-settings .grid { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: var(--au-space-6); align-items: start; }
+#sec-settings figure { margin: 0; }
+#sec-settings figcaption { font-size: var(--au-size-body); color: var(--au-text-2); margin-top: var(--au-space-2); max-width: 60ch; }
+#sec-settings figcaption b { color: var(--au-text); }
+#sec-settings .stage { background: var(--au-canvas); color: var(--au-text); border-radius: var(--au-radius-lg); padding: var(--au-space-3); display: flex; justify-content: center; font: var(--au-size-body)/1.4 var(--au-font); }
+#sec-settings .stage.boxed { border: 1px solid var(--au-stroke-subtle); padding: var(--au-space-4); min-height: 236px; align-items: center; }
+#sec-settings code, #sec-settings .mono { font-family: var(--au-mono); font-size: var(--au-size-caption); }
+#sec-settings svg.g, #sec-settings svg.i { width: 16px; height: 16px; flex: none; fill: currentColor; }
+#sec-settings svg.i { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Window */
+#sec-settings .win { position: relative; width: 540px; height: 430px; display: flex; flex-direction: column; background: var(--au-surface-subtle); border-radius: var(--au-radius-window); box-shadow: var(--au-shadow-popover); overflow: hidden; }
+#sec-settings .titlebar { position: relative; height: 28px; flex: none; display: flex; align-items: center; justify-content: center; font-weight: 600; }
+#sec-settings .lights { position: absolute; left: var(--au-space-3); display: flex; gap: var(--au-space-2); }
+#sec-settings .lights i { width: 12px; height: 12px; border-radius: var(--au-radius-pill); background: var(--au-control-hover); }
+#sec-settings .tabs { flex: none; display: flex; justify-content: center; gap: var(--au-space-1); padding: var(--au-space-1) 0 var(--au-space-2); border-bottom: 1px solid var(--au-stroke-subtle); }
+#sec-settings .tabs button { display: grid; justify-items: center; gap: 2px; min-width: 76px; padding: var(--au-space-1) var(--au-space-3); border: 0; border-radius: var(--au-radius-sm); background: none; color: var(--au-text-2); font: var(--au-size-caption) var(--au-font); cursor: pointer; }
+#sec-settings .tabs button:hover { background: var(--au-control); }
+#sec-settings .tabs button[aria-selected="true"] { background: var(--au-control); color: var(--au-accent-text); font-weight: 600; }
+#sec-settings .tabs svg.i { width: 20px; height: 20px; }
+#sec-settings .pane { flex: 1; min-height: 0; padding: var(--au-space-4); }
+
+/* Controls */
+#sec-settings .btn { height: 24px; padding: 0 var(--au-space-3); border: 0; border-radius: var(--au-radius-sm); background: var(--au-control); color: var(--au-text); font: var(--au-size-body) var(--au-font); cursor: pointer; white-space: nowrap; }
+#sec-settings .btn:hover { background: var(--au-control-hover); }
+#sec-settings .btn.primary { background: var(--au-accent); color: var(--au-on-accent); }
+#sec-settings .btn:disabled { opacity: 0.45; cursor: default; }
+#sec-settings input[type="text"] { height: 24px; width: 100%; padding: 0 var(--au-space-2); border: 1px solid var(--au-stroke); border-radius: var(--au-radius-sm); background: var(--au-surface); color: var(--au-text); font: var(--au-size-body) var(--au-font); }
+#sec-settings input.mono { font-family: var(--au-mono); }
+#sec-settings input[aria-invalid="true"] { border: 2px solid var(--au-text); }
+#sec-settings .cap { margin: var(--au-space-1) 0 0; font-size: var(--au-size-caption); color: var(--au-text-2); }
+#sec-settings .cap.err { color: var(--au-text); font-weight: 600; }
+#sec-settings .status { display: flex; gap: var(--au-space-2); align-items: flex-start; margin: var(--au-space-1) 0 0; font-size: var(--au-size-caption); color: var(--au-text-2); }
+#sec-settings .status svg { width: 14px; height: 14px; margin-top: 1px; color: var(--au-text); }
+#sec-settings .status b { color: var(--au-text); }
+#sec-settings .switch { display: inline-flex; align-items: center; gap: var(--au-space-2); cursor: pointer; }
+#sec-settings .switch input { appearance: none; flex: none; width: 32px; height: 18px; margin: 0; border-radius: var(--au-radius-pill); background: var(--au-track); position: relative; cursor: pointer; transition: background var(--au-motion-fast) var(--au-ease); }
+#sec-settings .switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: var(--au-radius-pill); background: var(--au-on-accent); box-shadow: 0 0 0 0.5px var(--au-stroke); transition: translate var(--au-motion-fast) var(--au-ease); }
+#sec-settings .switch input:checked { background: var(--au-accent); }
+#sec-settings .switch input:checked::after { translate: 14px 0; }
+#sec-settings .form { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: var(--au-space-3) var(--au-space-3); align-items: start; }
+#sec-settings .form > .lbl { text-align: right; color: var(--au-text-2); line-height: 24px; }
+#sec-settings .form > div { min-width: 0; }
+#sec-settings .box { background: var(--au-surface); border: 1px solid var(--au-stroke-subtle); border-radius: var(--au-radius-md); }
+#sec-settings .line { display: flex; align-items: center; gap: var(--au-space-2); min-height: 24px; min-width: 0; }
+#sec-settings .line code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sec-settings .spacer { flex: 1; }
+
+/* Accounts pane */
+#sec-settings .acc { display: grid; grid-template-columns: 184px minmax(0, 1fr); gap: var(--au-space-4); height: 100%; }
+#sec-settings .acc-side { display: flex; flex-direction: column; overflow: hidden; }
+#sec-settings .acc-list { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: var(--au-space-1); list-style: none; }
+#sec-settings .acc-row { display: flex; align-items: center; gap: var(--au-space-2); height: 40px; padding: 0 var(--au-space-2) 0 var(--au-space-1); border-radius: var(--au-radius-sm); cursor: default; }
+#sec-settings .acc-row[aria-selected="true"] { background: var(--au-control-hover); }
+#sec-settings .acc-row .grip { width: 8px; color: var(--au-text-3); cursor: grab; }
+#sec-settings .acc-name { flex: 1; min-width: 0; display: grid; line-height: 1.25; }
+#sec-settings .acc-name b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sec-settings .acc-name code { color: var(--au-text-2); }
+#sec-settings .acc-row svg.i { width: 14px; height: 14px; }
+#sec-settings .acc-foot { flex: none; display: flex; align-items: center; gap: 1px; padding: var(--au-space-1); border-top: 1px solid var(--au-stroke-subtle); }
+#sec-settings .acc-foot button { width: 24px; height: 22px; border: 0; border-radius: var(--au-radius-sm); background: none; color: var(--au-text); font: var(--au-size-title)/1 var(--au-font); cursor: pointer; }
+#sec-settings .acc-foot button:hover { background: var(--au-control); }
+#sec-settings .acc-foot .cap { margin: 0 var(--au-space-1) 0 auto; }
+#sec-settings .acc-detail { display: flex; flex-direction: column; gap: var(--au-space-3); padding: var(--au-space-4) var(--au-space-3); }
+#sec-settings .acc-detail .form { grid-template-columns: 74px minmax(0, 1fr); gap: var(--au-space-3) var(--au-space-2); }
+#sec-settings .form > .lbl { white-space: nowrap; }
+#sec-settings .acc-detail .cap, #sec-settings .switch { white-space: nowrap; }
+#sec-settings .acc-detail .foot { margin-top: auto; display: flex; justify-content: flex-end; }
+#sec-settings .acc-empty { display: grid; place-content: center; text-align: center; color: var(--au-text-2); }
+
+/* Menu bar pane */
+#sec-settings .modes + .cap { margin-top: var(--au-space-3); }
+#sec-settings .mb-preview { height: 92px; border-radius: var(--au-radius-md); background: var(--au-desktop); overflow: hidden; }
+#sec-settings .mb-bar { height: 24px; font-weight: 500; display: flex; align-items: center; justify-content: flex-end; gap: var(--au-space-4); padding: 0 var(--au-space-3); background: var(--au-menubar); }
+#sec-settings [data-pace="surplus"] { --pace: var(--au-surplus); }
+#sec-settings [data-pace="green"] { --pace: var(--au-green); }
+#sec-settings [data-pace="yellow"] { --pace: var(--au-yellow); }
+#sec-settings [data-pace="red"] { --pace: var(--au-red); }
+#sec-settings [data-pace="none"] { --pace: var(--au-text-2); }
+#sec-settings .mb-item { display: inline-flex; align-items: center; gap: 7px; height: 22px; }
+#sec-settings .mb-item[data-mode="icons"] { gap: var(--au-space-1); }
+#sec-settings .mb-acct { display: inline-flex; align-items: center; gap: var(--au-space-1); height: 22px; }
+#sec-settings .mb-acct > svg.g { color: var(--pace); }
+#sec-settings .mb-acct > svg.clock { width: 9px; height: 9px; flex: none; color: var(--au-text-2); }
+#sec-settings .mb-nums { display: inline-grid; justify-items: end; row-gap: 1px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 0.82; }
+#sec-settings .mb-nums b { font-weight: 500; font-size: calc(var(--au-size-caption) + 1px); color: var(--pace); }
+#sec-settings .mb-nums i { font-style: normal; font-size: calc(var(--au-size-caption) - 1px); color: var(--pace); }
+#sec-settings .modes { display: grid; grid-template-columns: 1.3fr 1fr 0.9fr; gap: var(--au-space-2); margin-top: var(--au-space-3); border: 0; padding: 0; }
+#sec-settings .mode { position: relative; display: grid; align-content: start; gap: var(--au-space-1); padding: var(--au-space-2); cursor: pointer; }
+#sec-settings .mode input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+#sec-settings .mode:has(input:checked) { border-color: var(--au-accent-text); box-shadow: 0 0 0 1px var(--au-accent-text); }
+#sec-settings .mode:has(input:focus-visible) { outline: 2px solid var(--au-accent-text); outline-offset: 2px; }
+#sec-settings .mode .thumb { height: 30px; display: flex; align-items: center; justify-content: center; border-radius: var(--au-radius-sm); background: var(--au-control); zoom: 0.82; }
+#sec-settings .mode > b { font-weight: 600; }
+#sec-settings .mode .thumb .mb-nums { row-gap: 3px; }
+#sec-settings .mode small { font-size: var(--au-size-caption); color: var(--au-text-2); line-height: 1.3; }
+
+/* General pane */
+#sec-settings .gen { display: grid; gap: var(--au-space-3); }
+#sec-settings .gen .box { padding: var(--au-space-3) var(--au-space-4); }
+#sec-settings .gen .form { grid-template-columns: 110px minmax(0, 1fr); }
+#sec-settings .gen hr { grid-column: 1 / -1; width: 100%; border: 0; border-top: 1px solid var(--au-stroke-subtle); margin: 0; }
+#sec-settings .stepper { display: inline-flex; align-items: center; gap: var(--au-space-2); }
+#sec-settings .stepper .btn { width: 24px; padding: 0; }
+#sec-settings .stepper output { min-width: 84px; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* Sheets and dialogs */
+#sec-settings .scrim { position: absolute; inset: 0; display: grid; place-items: start center; padding-top: 44px; background: var(--au-scrim); }
+#sec-settings .sheet { width: 100%; max-width: 380px; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--au-space-3); padding: var(--au-space-4); background: var(--au-surface-raised); border-radius: var(--au-radius-lg); box-shadow: var(--au-shadow-popover); }
+#sec-settings .sheet h4 { margin: 0; font-size: var(--au-size-body); font-weight: 600; }
+#sec-settings .sheet p { margin: 0; }
+#sec-settings .sheet .form { grid-template-columns: 74px minmax(0, 1fr); gap: var(--au-space-2) var(--au-space-3); }
+#sec-settings .sheet .foot { display: flex; gap: var(--au-space-2); align-items: center; }
+#sec-settings .found { display: grid; gap: 1px; padding: var(--au-space-1); }
+#sec-settings .found label { display: flex; align-items: center; gap: var(--au-space-2); padding: var(--au-space-1) var(--au-space-2); border-radius: var(--au-radius-sm); cursor: pointer; }
+#sec-settings .found label:has(input:checked) { background: var(--au-control); }
+#sec-settings .found input { margin: 0; accent-color: var(--au-accent); }
+#sec-settings .found span { flex: 1; min-width: 0; display: grid; line-height: 1.25; }
+#sec-settings .found code, #sec-settings .found em { color: var(--au-text-2); font-size: var(--au-size-caption); font-style: normal; }
+#sec-settings .banner { display: flex; gap: var(--au-space-2); align-items: flex-start; padding: var(--au-space-3); border: 1px solid var(--au-text); border-radius: var(--au-radius-md); background: var(--au-surface); }
+#sec-settings .banner svg { margin-top: 1px; }
+#sec-settings .banner p { margin: 0; }
+#sec-settings .locked { opacity: 0.45; pointer-events: none; }
+#sec-settings .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--au-space-3); width: 100%; max-width: 380px; }
+#sec-settings .cmd { display: flex; align-items: center; gap: var(--au-space-2); margin-top: var(--au-space-2); padding: var(--au-space-1) var(--au-space-1) var(--au-space-1) var(--au-space-2); border-radius: var(--au-radius-sm); background: var(--au-terminal); color: var(--au-terminal-text); }
+#sec-settings .cmd code { flex: 1; overflow-wrap: anywhere; }
+#sec-settings .cmd .btn { background: none; color: var(--au-terminal-text); box-shadow: inset 0 0 0 1px var(--au-terminal-dim); }
+
+/* Doc furniture */
+#sec-settings pre { margin: 0; padding: var(--au-space-4); border-radius: var(--au-radius-md); background: var(--au-terminal); color: var(--au-terminal-text); font: var(--au-size-caption)/1.6 var(--au-mono); overflow-x: auto; }
+#sec-settings pre span { color: var(--au-terminal-dim); }
+#sec-settings .gate { max-width: 78ch; font-size: var(--au-size-body); }
+#sec-settings ul.tight { margin: var(--au-space-2) 0 0; padding-left: var(--au-space-5); font-size: var(--au-size-body); max-width: 78ch; }
+@media (max-width: 1180px) { #sec-settings .grid { grid-template-columns: minmax(0, 1fr); } }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="sset-claude" viewBox="0 0 100 100"><path d="m19.6 66.5 19.7-11 .3-1-.3-.5h-1l-3.3-.2-11.2-.3L14 53l-9.5-.5-2.4-.5L0 49l.2-1.5 2-1.3 2.9.2 6.3.5 9.5.6 6.9.4L38 49.1h1.6l.2-.7-.5-.4-.4-.4L29 41l-10.6-7-5.6-4.1-3-2-1.5-2-.6-4.2 2.7-3 3.7.3.9.2 3.7 2.9 8 6.1L37 36l1.5 1.2.6-.4.1-.3-.7-1.1L33 25l-6-10.4-2.7-4.3-.7-2.6c-.3-1-.4-2-.4-3l3-4.2L28 0l4.2.6L33.8 2l2.6 6 4.1 9.3L47 29.9l2 3.8 1 3.4.3 1h.7v-.5l.5-7.2 1-8.7 1-11.2.3-3.2 1.6-3.8 3-2L61 2.6l2 2.9-.3 1.8-1.1 7.7L59 27.1l-1.5 8.2h.9l1-1.1 4.1-5.4 6.9-8.6 3-3.5L77 13l2.3-1.8h4.3l3.1 4.7-1.4 4.9-4.4 5.6-3.7 4.7-5.3 7.1-3.2 5.7.3.4h.7l12-2.6 6.4-1.1 7.6-1.3 3.5 1.6.4 1.6-1.4 3.4-8.2 2-9.6 2-14.3 3.3-.2.1.2.3 6.4.6 2.8.2h6.8l12.6 1 3.3 2 1.9 2.7-.3 2-5.1 2.6-6.8-1.6-16-3.8-5.4-1.3h-.8v.4l4.6 4.5 8.3 7.5L89 80.1l.5 2.4-1.3 2-1.4-.2-9.2-7-3.6-3-8-6.8h-.5v.7l1.8 2.7 9.8 14.7.5 4.5-.7 1.4-2.6 1-2.7-.6-5.8-8-6-9-4.7-8.2-.5.4-2.9 30.2-1.3 1.5-3 1.2-2.5-2-1.4-3 1.4-6.2 1.6-8 1.3-6.4 1.2-7.9.7-2.6v-.2H49L43 72l-9 12.3-7.2 7.6-1.7.7-3-1.5.3-2.8L24 86l10-12.8 6-7.9 4-4.6-.1-.5h-.3L17.2 77.4l-4.7.6-2-2 .2-3 1-1 8-5.5Z"/></symbol>
+  <symbol id="sset-claude-alt" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="7"/><use href="#sset-claude" x="21" y="21" width="58" height="58"/></symbol>
+  <symbol id="sset-codex" viewBox="0 0 24 24"><path fill-rule="evenodd" clip-rule="evenodd" d="M8.086.457a6.105 6.105 0 013.046-.415c1.333.153 2.521.72 3.564 1.7a.117.117 0 00.107.029c1.408-.346 2.762-.224 4.061.366l.063.03.154.076c1.357.703 2.33 1.77 2.918 3.198.278.679.418 1.388.421 2.126a5.655 5.655 0 01-.18 1.631.167.167 0 00.04.155 5.982 5.982 0 011.578 2.891c.385 1.901-.01 3.615-1.183 5.14l-.182.22a6.063 6.063 0 01-2.934 1.851.162.162 0 00-.108.102c-.255.736-.511 1.364-.987 1.992-1.199 1.582-2.962 2.462-4.948 2.451-1.583-.008-2.986-.587-4.21-1.736a.145.145 0 00-.14-.032c-.518.167-1.04.191-1.604.185a5.924 5.924 0 01-2.595-.622 6.058 6.058 0 01-2.146-1.781c-.203-.269-.404-.522-.551-.821a7.74 7.74 0 01-.495-1.283 6.11 6.11 0 01-.017-3.064.166.166 0 00.008-.074.115.115 0 00-.037-.064 5.958 5.958 0 01-1.38-2.202 5.196 5.196 0 01-.333-1.589 6.915 6.915 0 01.188-2.132c.45-1.484 1.309-2.648 2.577-3.493.282-.188.55-.334.802-.438.286-.12.573-.22.861-.304a.129.129 0 00.087-.087A6.016 6.016 0 015.635 2.31C6.315 1.464 7.132.846 8.086.457zm-.804 7.85a.848.848 0 00-1.473.842l1.694 2.965-1.688 2.848a.849.849 0 001.46.864l1.94-3.272a.849.849 0 00.007-.854l-1.94-3.393zm5.446 6.24a.849.849 0 000 1.695h4.848a.849.849 0 000-1.696h-4.848z"/></symbol>
+  <symbol id="sset-general" viewBox="0 0 16 16"><path d="M2 4.5h6m4 0h2M2 11.5h2m4 0h6"/><circle cx="10" cy="4.5" r="1.8"/><circle cx="6" cy="11.5" r="1.8"/></symbol>
+  <symbol id="sset-accounts" viewBox="0 0 16 16"><circle cx="8" cy="5.5" r="2.6"/><path d="M2.8 13.6c.3-2.6 2.4-4 5.2-4s4.9 1.4 5.2 4"/></symbol>
+  <symbol id="sset-clock" viewBox="0 0 12 12"><g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="6" cy="6" r="4.6"/><path d="M6 3.6V6l1.6 1"/></g></symbol>
+  <symbol id="sset-menubar" viewBox="0 0 16 16"><rect x="1.5" y="3" width="13" height="10" rx="2"/><path d="M1.5 6.2h13M9 4.6h3.5"/></symbol>
+  <symbol id="sset-warn" viewBox="0 0 16 16"><path d="M8 2.2 14.6 13.6H1.4ZM8 6.6v3.2M8 11.6v.1"/></symbol>
+  <symbol id="sset-ok" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2"/><path d="m5.2 8.2 2 2 3.6-4.2"/></symbol>
+  <symbol id="sset-wait" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.2 1.6"/></symbol>
+  <symbol id="sset-eyeoff" viewBox="0 0 16 16"><path d="M1.6 8S4 3.8 8 3.8 14.4 8 14.4 8 12 12.2 8 12.2 1.6 8 1.6 8ZM2.5 2.5l11 11"/><circle cx="8" cy="8" r="1.8"/></symbol>
+  <symbol id="sset-grip" viewBox="0 0 8 16"><path d="M2.5 4.5v.1M5.5 4.5v.1M2.5 8v.1M5.5 8v.1M2.5 11.5v.1M5.5 11.5v.1" stroke-width="1.8"/></symbol>
+</svg>
+
+<template data-tpl="win">
+<div class="win">
+  <div class="titlebar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="title">Accounts</span></div>
+  <div class="tabs" role="tablist" aria-label="Settings panes">
+    <button type="button" role="tab" data-tab="general"><svg class="i" aria-hidden="true"><use href="#sset-general"/></svg>General</button>
+    <button type="button" role="tab" data-tab="accounts"><svg class="i" aria-hidden="true"><use href="#sset-accounts"/></svg>Accounts</button>
+    <button type="button" role="tab" data-tab="menubar"><svg class="i" aria-hidden="true"><use href="#sset-menubar"/></svg>Menu bar</button>
+  </div>
+
+  <div class="pane" role="tabpanel" data-panel="general">
+    <div class="gen">
+      <div class="box"><div class="form">
+        <span class="lbl">Work days</span>
+        <div>
+          <span class="stepper"><button type="button" class="btn" data-step="-1" aria-label="Fewer work days">&minus;</button><output data-f="days">4 work days</output><button type="button" class="btn" data-step="1" aria-label="More work days">+</button></span>
+          <p class="cap" data-f="budget">Pace spreads each weekly limit over them: 25% per day.</p>
+        </div>
+        <hr>
+        <span class="lbl">Startup</span>
+        <div class="line"><label class="switch"><input type="checkbox" role="switch" checked>Open Agent Usage at login</label></div>
+      </div></div>
+      <div class="box"><div class="form">
+        <span class="lbl">Command line</span>
+        <div>
+          <p class="status"><svg class="i" aria-hidden="true"><use href="#sset-ok"/></svg><span><b><code>agent-usage</code> is on your PATH</b><br><code>/opt/homebrew/bin/agent-usage</code> points to this app.</span></p>
+        </div>
+        <hr>
+        <span class="lbl">Config file</span>
+        <div>
+          <div class="line"><code>~/.config/agent-usage/config.json</code><span class="spacer"></span><button type="button" class="btn">Show in Finder</button></div>
+          <p class="cap">Accounts and work days live here. Only the command line writes it; Settings goes through it.</p>
+        </div>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="pane" role="tabpanel" data-panel="accounts">
+    <div class="acc">
+      <div class="acc-side box">
+        <ul class="acc-list" role="listbox" aria-label="Accounts" tabindex="0"></ul>
+        <div class="acc-foot">
+          <button type="button" data-act="add" aria-label="Add account">+</button>
+          <button type="button" data-act="remove" aria-label="Stop tracking the selected account">&minus;</button>
+          <span class="cap">Drag to reorder</span>
+        </div>
+      </div>
+      <div class="acc-empty box" hidden><p>No accounts tracked.<br>Press + to add one.</p></div>
+      <div class="acc-detail box">
+        <div class="form">
+          <span class="lbl">Name</span>
+          <div><input type="text" data-f="label" aria-label="Name"></div>
+          <span class="lbl">Short name</span>
+          <div><input type="text" class="mono" data-f="name" aria-label="Short name" spellcheck="false"><p class="cap" data-f="hint"></p></div>
+          <span class="lbl">Login</span>
+          <div><div class="line" data-f="login"></div><p class="cap" data-f="dir"></p><p class="status" data-f="health"></p></div>
+          <span class="lbl">Menu bar</span>
+          <div class="line"><label class="switch"><input type="checkbox" role="switch" data-f="show">Show in menu bar</label></div>
+        </div>
+        <div class="foot"><button type="button" class="btn" data-act="remove">Stop tracking&hellip;</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pane" role="tabpanel" data-panel="menubar">
+    <div class="mb-preview"><div class="mb-bar"><span data-f="preview"></span><span>Mon 21 Dec&ensp;5:10 pm</span></div></div>
+    <fieldset class="modes">
+      <label class="mode box"><input type="radio" value="all" checked><span class="thumb" data-thumb="all"></span><b>Every account</b><small>Glyph, week used, and near-term used tucked below.</small></label>
+      <label class="mode box"><input type="radio" value="off-pace"><span class="thumb" data-thumb="off-pace"></span><b>Off pace only</b><small>Every glyph keeps its place. Numbers only on yellow or red.</small></label>
+      <label class="mode box"><input type="radio" value="icons"><span class="thumb" data-thumb="icons"></span><b>Icons</b><small>Pace-tinted glyphs only, for a crowded bar.</small></label>
+    </fieldset>
+    <p class="cap">Color is pace: headroom left today. A small clock marks a cached account. Order follows the Accounts pane.</p>
+  </div>
+
+  <div class="scrim" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="Add account" data-dlg="add">
+      <h4>Add account</h4>
+      <div data-f="found-yes">
+        <p class="cap">Found 1 login that is not tracked yet.</p>
+        <div class="found box"><label><input type="radio" checked><svg class="g" aria-hidden="true"><use href="#sset-claude-alt"/></svg><span><b>Claude Code</b><code>~/.claude-work</code></span><em>Signed in</em></label></div>
+      </div>
+      <div class="form" data-f="found-form">
+        <span class="lbl">Name</span><div><input type="text" data-f="new-label" aria-label="Name" value="Work"></div>
+        <span class="lbl">Short name</span><div><input type="text" class="mono" data-f="new-name" aria-label="Short name" value="work" spellcheck="false"><p class="cap" data-f="new-hint"></p></div>
+      </div>
+      <div data-f="found-no" hidden>
+        <p><b>No other logins found</b></p>
+        <p class="cap">Looked for <code>~/.claude*</code> and <code>~/.codex</code>. Everything found is already tracked.</p>
+      </div>
+      <div class="foot"><button type="button" class="btn">Choose folder&hellip;</button><span class="spacer"></span><button type="button" class="btn" data-act="close">Cancel</button><button type="button" class="btn primary" data-act="confirm-add">Add</button></div>
+    </div>
+    <div class="sheet" role="alertdialog" aria-modal="true" aria-label="Stop tracking" data-dlg="remove">
+      <h4 data-f="rm-title"></h4>
+      <p class="cap" data-f="rm-body"></p>
+      <div class="foot"><span class="spacer"></span><button type="button" class="btn" data-act="close">Cancel</button><button type="button" class="btn primary" data-act="confirm-remove">Stop tracking</button></div>
+    </div>
+  </div>
+</div>
+</template>
+
+<div class="grid">
+  <figure>
+    <div class="stage" data-theme="light" data-win="accounts"></div>
+    <figcaption><b>Accounts, light.</b> Live mock: click a tab, or focus one and press the arrow keys. In the list, arrows select and Option+arrows reorder. Plus, minus and the menu bar switch work; a name commits on Return or blur.</figcaption>
+  </figure>
+  <figure>
+    <div class="stage" data-theme="dark" data-win="accounts"></div>
+    <figcaption><b>Accounts, dark.</b> One list, one detail. The list order is the order everywhere. Past seven accounts the list scrolls above the pinned plus and minus.</figcaption>
+  </figure>
+  <figure>
+    <div class="stage" data-theme="light" data-win="menubar"></div>
+    <figcaption><b>Menu bar, light.</b> The three modes of the Menu bar section as picture cards, drawn with the real readings. The strip on top is the live preview.</figcaption>
+  </figure>
+  <figure>
+    <div class="stage" data-theme="light" data-win="general"></div>
+    <figcaption><b>General, light.</b> Work days, launch at login and the command line link. A healthy link shows no button.</figcaption>
+  </figure>
+</div>
+
+
+<h3>Adding an account</h3>
+<p>Plus opens one sheet. It has already looked for logins, so the usual case is one click on Add. No keychain service, no typed path.</p>
+<div class="grid" style="--n:3">
+  <figure>
+    <div class="stage boxed"><div class="sheet">
+      <h4>Add account</h4>
+      <p class="cap">Found 2 logins that are not tracked yet.</p>
+      <div class="found box">
+        <label><input type="radio" name="sset-flow-1" checked><svg class="g" aria-hidden="true"><use href="#sset-claude-alt"/></svg><span><b>Claude Code</b><code>~/.claude-personal</code></span><em>Signed in</em></label>
+        <label><input type="radio" name="sset-flow-1"><svg class="g" aria-hidden="true"><use href="#sset-claude-alt"/></svg><span><b>Claude Code</b><code>~/.claude-work</code></span><em>Signed in</em></label>
+      </div>
+      <div class="form">
+        <span class="lbl">Name</span><div><input type="text" aria-label="Name" value="Personal"></div>
+        <span class="lbl">Short name</span><div><input type="text" class="mono" aria-label="Short name" value="personal"><p class="cap">Terminal: <code>agent-usage personal</code></p></div>
+      </div>
+      <div class="foot"><button type="button" class="btn">Choose folder&hellip;</button><span class="spacer"></span><button type="button" class="btn">Cancel</button><button type="button" class="btn primary">Add</button></div>
+    </div></div>
+    <figcaption><b>1. Pick a found login.</b> Names are filled in from the folder: <code>~/.claude-personal</code> becomes Personal and <code>personal</code>. The list comes from <code>agent-usage add --json</code>; tracked logins are left out.</figcaption>
+  </figure>
+  <figure>
+    <div class="stage boxed"><div class="sheet">
+      <h4>Add account</h4>
+      <div class="found box"><label><input type="radio" name="sset-flow-2" checked><svg class="g" aria-hidden="true"><use href="#sset-claude-alt"/></svg><span><b>Claude Code</b><code>~/clients/acme/.claude</code></span><em>Signed in</em></label></div>
+      <div class="form">
+        <span class="lbl">Name</span><div><input type="text" aria-label="Name" value="Acme"></div>
+        <span class="lbl">Short name</span><div><input type="text" class="mono" aria-label="Short name" value="acme"><p class="cap">Terminal: <code>agent-usage acme</code></p></div>
+      </div>
+      <div class="foot"><button type="button" class="btn">Choose folder&hellip;</button><span class="spacer"></span><button type="button" class="btn">Cancel</button><button type="button" class="btn primary">Add</button></div>
+    </div></div>
+    <figcaption><b>Fallback: Choose folder.</b> A folder picker that shows hidden folders. The chosen folder is checked for a login, then lands in the same sheet.</figcaption>
+  </figure>
+  <figure>
+    <div class="stage boxed"><div class="stack">
+      <div class="box"><ul class="acc-list">
+        <li class="acc-row"><svg class="i grip" aria-hidden="true"><use href="#sset-grip"/></svg><svg class="g" aria-hidden="true"><use href="#sset-codex"/></svg><span class="acc-name"><b>Codex</b><code>codex</code></span></li>
+        <li class="acc-row" aria-selected="true"><svg class="i grip" aria-hidden="true"><use href="#sset-grip"/></svg><svg class="g" aria-hidden="true"><use href="#sset-claude-alt"/></svg><span class="acc-name"><b>Personal</b><code>personal</code></span><svg class="i" aria-hidden="true"><use href="#sset-wait"/></svg></li>
+      </ul></div>
+      <p class="status"><svg class="i" aria-hidden="true"><use href="#sset-wait"/></svg><span><b>Reading for the first time&hellip;</b><br>No numbers are shown until a live reading arrives.</span></p>
+    </div></div>
+    <figcaption><b>2. Added.</b> Settings runs <code>agent-usage add personal ~/.claude-personal</code>. The row is appended and selected, with no numbers until its own first reading.</figcaption>
+  </figure>
+</div>
+
+<h3>States</h3>
+<div class="grid" style="--n:3">
+  <figure>
+    <div class="stage boxed"><div class="sheet">
+      <h4>Add account</h4>
+      <p><b>No other logins found</b></p>
+      <p class="cap">Looked for <code>~/.claude*</code> and <code>~/.codex</code>. To make a second Claude Code login, sign in once with its own folder:</p>
+      <div class="cmd"><code>CLAUDE_CONFIG_DIR=~/.claude-personal claude</code><button type="button" class="btn">Copy</button></div>
+      <div class="foot"><button type="button" class="btn">Choose folder&hellip;</button><span class="spacer"></span><button type="button" class="btn">Look again</button><button type="button" class="btn">Cancel</button></div>
+    </div></div>
+    <figcaption><b>Nothing found.</b> Says where it looked and how to create a login. Add is absent, not disabled.</figcaption>
+  </figure>
+  <figure>
+    <div class="stage boxed"><div class="sheet">
+      <h4>Add account</h4>
+      <div class="form">
+        <span class="lbl">Name</span><div><input type="text" aria-label="Name" value="Personal"></div>
+        <span class="lbl">Short name</span><div><input type="text" class="mono" aria-label="Short name" value="personal" aria-invalid="true"><p class="cap err">"personal" is already the name of ~/.claude-personal.</p></div>
+      </div>
+      <div class="foot"><span class="spacer"></span><button type="button" class="btn">Cancel</button><button type="button" class="btn primary">Add</button></div>
+    </div></div>
+    <figcaption><b>Duplicate name.</b> The CLI owns the name rules. Settings calls it on Return, blur or Add and shows its message as is. The same goes for reserved words.</figcaption>
+  </figure>
+  <figure>
+    <div class="stage boxed"><div class="stack"><div class="box" style="padding: var(--au-space-4)"><div class="form">
+      <span class="lbl">Login</span>
+      <div>
+        <div class="line"><svg class="g" aria-hidden="true"><use href="#sset-claude-alt"/></svg>Claude Code</div>
+        <p class="cap"><code>~/.claude-personal</code></p>
+        <p class="status"><svg class="i" aria-hidden="true"><use href="#sset-warn"/></svg><span><b>Signed out</b><br>No numbers are shown until it signs in again.</span></p>
+      </div>
+    </div><div class="cmd"><code>CLAUDE_CONFIG_DIR=~/.claude-personal claude</code><button type="button" class="btn">Copy</button></div></div></div></div>
+    <figcaption><b>Signed out.</b> The row gets the warning mark and shows no numbers anywhere until it signs in again. The fix is one copied command for that folder.</figcaption>
+  </figure>
+  <figure>
+    <div class="stage boxed"><div class="stack">
+      <div class="banner"><svg class="i" aria-hidden="true"><use href="#sset-warn"/></svg><div><p><b>The config file cannot be read</b></p><p class="cap">Line 12: unknown key "colour". Nothing was changed. Settings are locked until the file is fixed.</p><div class="foot" style="display:flex; gap: var(--au-space-2); margin-top: var(--au-space-2)"><button type="button" class="btn">Open file</button><button type="button" class="btn">Refresh</button></div></div></div>
+      <div class="box locked" aria-hidden="true"><ul class="acc-list"><li class="acc-row"><svg class="i grip"><use href="#sset-grip"/></svg><svg class="g"><use href="#sset-claude"/></svg><span class="acc-name"><b>Claude Code</b><code>claude</code></span></li></ul></div>
+    </div></div>
+    <figcaption><b>Config file unreadable.</b> A banner above every pane. The app never overwrites a file it could not parse, so all controls lock.</figcaption>
+  </figure>
+  <figure>
+    <div class="stage boxed"><div class="sheet">
+      <h4>Stop tracking Personal?</h4>
+      <p class="cap">Agent Usage will stop reading this account and forget its cached numbers. The login in <code>~/.claude-personal</code> is not touched: it stays signed in, and you can add it back at any time.</p>
+      <div class="foot"><span class="spacer"></span><button type="button" class="btn">Cancel</button><button type="button" class="btn primary">Stop tracking</button></div>
+    </div></div>
+    <figcaption><b>Remove.</b> The verb is "stop tracking", and the dialog says the login survives. It then shows up again under Add.</figcaption>
+  </figure>
+  <figure>
+    <div class="stage boxed"><div class="stack">
+      <div class="box" style="padding: var(--au-space-3)"><div class="line"><p class="status" style="margin:0"><svg class="i" aria-hidden="true"><use href="#sset-warn"/></svg><span><b><code>agent-usage</code> is not on your PATH</b><br>Install links it at <code>~/.local/bin/agent-usage</code>.</span></p><span class="spacer"></span><button type="button" class="btn primary">Install</button></div></div>
+      <div class="box" style="padding: var(--au-space-3)"><div class="line"><p class="status" style="margin:0"><svg class="i" aria-hidden="true"><use href="#sset-warn"/></svg><span><b>The link is broken</b><br><code>~/.local/bin/agent-usage</code> points to an app that moved.</span></p><span class="spacer"></span><button type="button" class="btn primary">Repair</button></div></div>
+      <div class="box" style="padding: var(--au-space-3)"><p class="status" style="margin:0"><svg class="i" aria-hidden="true"><use href="#sset-warn"/></svg><span><b>Another copy comes first on PATH</b><br><code>~/.cargo/bin/agent-usage</code> is not ours, so it is only reported.</span></p></div>
+    </div></div>
+    <figcaption><b>Command line link.</b> Homebrew makes the link at <code>/opt/homebrew/bin</code>. Settings only makes or repairs its own, at <code>~/.local/bin</code>, on a click. It never replaces a file it did not make.</figcaption>
+  </figure>
+</div>
+
+<details class="more"><summary>Every setting of today: keep, automate or delete</summary>
+<table>
+  <thead><tr><th>Today</th><th>Verdict</th><th>What happens</th></tr></thead>
+  <tbody>
+    <tr><td>Menu bar shows, seven radio rows</td><td>Keep, fewer</td><td>Three picture cards with a live preview, in the Menu bar pane.</td></tr>
+    <tr><td>Selected agent chooser</td><td>Delete</td><td>Every account plus "Show in menu bar" switched off on the others does the same.</td></tr>
+    <tr><td>Appearance: System, Light, Dark</td><td>Delete</td><td>The app follows macOS. See the choice below.</td></tr>
+    <tr><td>Work days</td><td>Keep</td><td>General pane. Moves to the config file so the CLI computes the same pace.</td></tr>
+    <tr><td>Agents on/off list</td><td>Keep, merged</td><td>Now "Show in menu bar" on each account. The popover and the CLI always show every tracked account.</td></tr>
+    <tr><td>"via Anthropic OAuth usage API" caption</td><td>Delete</td><td>Not a setting. The login folder says where numbers come from.</td></tr>
+    <tr><td>Account label</td><td>Keep</td><td>Name, plus a new Short name for the CLI.</td></tr>
+    <tr><td>Account config dir, typed</td><td>Automate</td><td>Discovered. Choose folder is the fallback.</td></tr>
+    <tr><td>Account keychain service</td><td>Delete</td><td>Derived from the folder, as the brief settles.</td></tr>
+    <tr><td>Always-open add form</td><td>Delete</td><td>A sheet behind the plus button.</td></tr>
+    <tr><td>Remove account (bin icon, no warning)</td><td>Keep</td><td>"Stop tracking", with a confirmation that the login stays.</td></tr>
+    <tr><td>Hyper API key, credits reset, credits total, credits show</td><td>Delete</td><td>Hyper is gone.</td></tr>
+    <tr><td>Launch at login (status item right-click menu)</td><td>Keep, moved</td><td>General pane, so it can be found.</td></tr>
+    <tr><td>New: reorder, short name, login health, command line link</td><td>Add</td><td>Accounts and General panes.</td></tr>
+  </tbody>
+</table>
+</details>
+
+<div class="gate" id="gate-appearance"><b>Choice: drop the Appearance setting.</b> My pick: delete it and follow macOS, which is what a menu bar item does anyway. Alternative: keep System, Light, Dark as one row in General. It fits without scrolling.</div>
+
+<details class="more"><summary>What the window needs from the config and the CLI</summary>
+<pre>{
+  "version": 2,
+  "work_days": 4,
+  "accounts": [                <span>// file order is the display order</span>
+    { "name": "claude", "agent": "claude" },
+    { "name": "codex", "agent": "codex" },
+    { "name": "personal", "agent": "claude", "dir": "~/.claude-personal", "label": "Personal" }
+  ]
+}</pre>
+<ul class="tight">
+  <li><b>The CLI is the only writer and the only place the name rules live.</b> Settings calls <code>add</code>, <code>remove</code>, <code>rename &lt;old&gt; &lt;new&gt; --label</code>, <code>config order</code> and <code>config work_days</code>, each with <code>--json</code>, and shows a refusal inline.</li>
+  <li><b>Stay in the app (UserDefaults):</b> menu bar mode and "Show in menu bar" per account. Launch at login is system state.</li>
+  <li><b>Discovery:</b> <code>agent-usage add --json</code> with no name returns <code>found[]</code>: agent, folder, suggested name and <code>signed_in</code>.</li>
+  <li><b>Health:</b> <code>accounts[].health</code> in the JSON output drives the row mark and the Login line.</li>
+  <li><b>Cache and history are keyed by agent plus folder,</b> so a rename keeps them and can never attach numbers to another account.</li>
+  <li><b>Config errors</b> carry <code>error.path</code>, <code>error.line</code> and <code>error.key</code> for the banner.</li>
+  <li><b>Import:</b> an old <code>claude-personal</code> becomes <code>personal</code>. An account with a custom keychain override is not imported; Settings names the account, both services and the reason.</li>
+</ul>
+</details>
+
+<script>
+(() => {
+  const sec = document.getElementById("sec-settings");
+  if (!sec) return;
+  const tpl = sec.querySelector('template[data-tpl="win"]');
+  const SVG = "http://www.w3.org/2000/svg";
+  const AGENT = { claude: "Claude Code", codex: "Codex" };
+  const TITLE = { general: "General", accounts: "Accounts", menubar: "Menu bar" };
+  const HEALTH = {
+    live: ["ok", "Signed in", "Last read 5:10 pm."],
+    cached: ["wait", "Cached", "Could not refresh. Last read 1:15 am."],
+    fresh: ["wait", "Reading for the first time\u2026", "No numbers until a live reading arrives."],
+  };
+  const seed = () => [
+    { name: "claude", label: "Claude Code", agent: "claude", glyph: "claude", dir: "~/.claude", weekly: 42, near: 6, pace: "green", nearPace: "green", health: "live", inBar: true },
+    { name: "codex", label: "Codex", agent: "codex", glyph: "codex", dir: "~/.codex", weekly: 55, near: 11, pace: "red", nearPace: "green", health: "live", inBar: true },
+    { name: "personal", label: "Personal", agent: "claude", glyph: "claude-alt", dir: "~/.claude-personal", weekly: 22, near: 20, pace: "none", nearPace: "none", health: "cached", inBar: true },
+  ];
+  const el = (tag, cls, text) => {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+  const icon = (id, cls, label) => {
+    const svg = document.createElementNS(SVG, "svg");
+    svg.setAttribute("class", cls);
+    if (label) { svg.setAttribute("role", "img"); svg.setAttribute("aria-label", label); } else svg.setAttribute("aria-hidden", "true");
+    const use = document.createElementNS(SVG, "use");
+    use.setAttribute("href", `#sset-${id}`);
+    svg.append(use);
+    return svg;
+  };
+  const menuItem = (accounts, mode) => {
+    const item = el("span", "mb-item");
+    item.dataset.mode = mode;
+    item.setAttribute("role", "img");
+    item.setAttribute("aria-label", `Menu bar item, ${accounts.length} account${accounts.length === 1 ? "" : "s"}`);
+    item.append(...accounts.map((account) => {
+      const part = el("span", "mb-acct");
+      part.dataset.pace = account.pace;
+      part.append(icon(account.glyph, "g"));
+      const offPace = account.pace === "red" || account.pace === "yellow";
+      if (account.weekly !== null && mode !== "icons" && (mode === "all" || offPace)) {
+        const nums = el("span", "mb-nums");
+        const near = el("i", "", `${account.near}%`);
+        near.dataset.pace = account.nearPace;
+        nums.append(el("b", "", `${account.weekly}%`), near);
+        part.append(nums);
+      }
+      if (account.health === "cached") part.append(icon("clock", "clock", "cached"));
+      return part;
+    }));
+    return item;
+  };
+
+  sec.querySelectorAll("[data-win]").forEach((host, index) => {
+    const win = tpl.content.firstElementChild.cloneNode(true);
+    host.append(win);
+    const $ = (selector) => win.querySelector(selector);
+    const state = { accounts: seed(), selected: 2, mode: "all", days: 4, workTracked: false };
+    let opener = null;
+
+    const tabs = [...win.querySelectorAll('[role="tab"]')];
+    const panels = [...win.querySelectorAll('[role="tabpanel"]')];
+    const showPane = (name, focus) => {
+      tabs.forEach((tab) => {
+        const on = tab.dataset.tab === name;
+        tab.setAttribute("aria-selected", on);
+        tab.tabIndex = on ? 0 : -1;
+        if (on && focus) tab.focus();
+      });
+      panels.forEach((panel) => { panel.hidden = panel.dataset.panel !== name; });
+      $(".title").textContent = TITLE[name];
+    };
+    tabs.forEach((tab, at) => {
+      tab.id = `sset-tab-${index}-${tab.dataset.tab}`;
+      tab.addEventListener("click", () => showPane(tab.dataset.tab));
+      tab.addEventListener("keydown", (event) => {
+        const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+        if (!step) return;
+        event.preventDefault();
+        showPane(tabs[(at + step + tabs.length) % tabs.length].dataset.tab, true);
+      });
+    });
+    panels.forEach((panel) => panel.setAttribute("aria-labelledby", `sset-tab-${index}-${panel.dataset.panel}`));
+
+    const RESERVED = ["add", "remove", "rename", "config", "help", "all", "list"];
+    // Stands in for `agent-usage add` and `agent-usage rename`: the only place the name rules live.
+    const cliNameError = (name, except) => {
+      if (!/^[a-z][a-z0-9-]*$/.test(name)) return "Names: a-z, 0-9 and dashes, starting with a letter.";
+      if (RESERVED.includes(name)) return `"${name}" is a command. Pick another name.`;
+      const other = state.accounts.find((account) => account !== except && account.name === name);
+      return other ? `"${name}" is already the name of ${other.dir}.` : "";
+    };
+    const setHint = (hint, input, name, problem) => {
+      input.setAttribute("aria-invalid", Boolean(problem));
+      hint.classList.toggle("err", Boolean(problem));
+      hint.style.whiteSpace = problem ? "normal" : "";
+      hint.replaceChildren(...(problem ? [problem] : ["Terminal: ", el("code", "", `agent-usage ${name}`)]));
+    };
+
+    const list = $(".acc-list");
+    const renderList = () => {
+      list.replaceChildren(...state.accounts.map((account, at) => {
+        const row = el("li", "acc-row");
+        row.id = `sset-row-${index}-${at}`;
+        row.setAttribute("role", "option");
+        row.setAttribute("aria-selected", at === state.selected);
+        const name = el("span", "acc-name");
+        name.append(el("b", "", account.label), el("code", "", account.name));
+        row.append(icon("grip", "i grip"), icon(account.glyph, "g"), name);
+        if (!account.inBar) row.append(icon("eyeoff", "i", "Not in the menu bar"));
+        else if (account.health !== "live") row.append(icon(HEALTH[account.health][0], "i", HEALTH[account.health][1]));
+        row.addEventListener("click", () => { state.selected = at; render(); });
+        return row;
+      }));
+      if (state.accounts.length) list.setAttribute("aria-activedescendant", `sset-row-${index}-${state.selected}`);
+      else list.removeAttribute("aria-activedescendant");
+    };
+    const renderDetail = () => {
+      const account = state.accounts[state.selected];
+      $(".acc-detail").hidden = !account;
+      $(".acc-empty").hidden = Boolean(account);
+      if (!account) return;
+      const label = $('[data-f="label"]');
+      const name = $('[data-f="name"]');
+      label.value = account.label;
+      name.value = account.name;
+      setHint($('[data-f="hint"]'), name, account.name, "");
+      $('[data-f="login"]').replaceChildren(icon(account.glyph, "g"), AGENT[account.agent]);
+      $('[data-f="dir"]').replaceChildren(el("code", "", account.dir));
+      const [mark, title, detail] = HEALTH[account.health];
+      const text = el("span");
+      text.append(el("b", "", title), el("br"), detail);
+      $('[data-f="health"]').replaceChildren(icon(mark, "i"), text);
+      $('[data-f="show"]').checked = account.inBar;
+    };
+    const renderMenuBar = () => {
+      const shown = state.accounts.filter((account) => account.inBar);
+      win.querySelectorAll("[data-thumb]").forEach((thumb) => thumb.replaceChildren(menuItem(shown, thumb.dataset.thumb)));
+      $('[data-f="preview"]').replaceChildren(menuItem(shown, state.mode));
+    };
+    const render = () => { renderList(); renderDetail(); renderMenuBar(); };
+
+    list.addEventListener("keydown", (event) => {
+      const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+      const target = state.selected + step;
+      if (!step || target < 0 || target >= state.accounts.length) return;
+      event.preventDefault();
+      if (event.altKey) {
+        const moved = state.accounts[state.selected];
+        state.accounts[state.selected] = state.accounts[target];
+        state.accounts[target] = moved;
+      }
+      state.selected = target;
+      render();
+    });
+    $('[data-f="label"]').addEventListener("change", (event) => {
+      const account = state.accounts[state.selected];
+      account.label = event.target.value.trim() || account.label;
+      render();
+    });
+    $('[data-f="name"]').addEventListener("change", (event) => {
+      const account = state.accounts[state.selected];
+      const name = event.target.value.trim();
+      const problem = cliNameError(name, account);
+      setHint($('[data-f="hint"]'), event.target, name, problem);
+      if (problem) return;
+      account.name = name;
+      render();
+    });
+    $('[data-f="name"]').addEventListener("keydown", (event) => {
+      if (event.key === "Escape") { event.stopPropagation(); renderDetail(); }
+    });
+    $('[data-f="show"]').addEventListener("change", (event) => {
+      state.accounts[state.selected].inBar = event.target.checked;
+      renderList(); renderMenuBar();
+    });
+
+    win.querySelectorAll(".modes input").forEach((radio) => {
+      radio.name = `sset-mode-${index}`;
+      radio.addEventListener("change", () => { state.mode = radio.value; renderMenuBar(); });
+    });
+
+    const renderDays = () => {
+      $('[data-f="days"]').textContent = `${state.days} work day${state.days === 1 ? "" : "s"}`;
+      $('[data-f="budget"]').textContent = `Pace spreads each weekly limit over them: ${Math.round(100 / state.days)}% per day.`;
+    };
+    win.querySelectorAll("[data-step]").forEach((button) => button.addEventListener("click", () => {
+      state.days = Math.min(7, Math.max(1, state.days + Number(button.dataset.step)));
+      renderDays();
+    }));
+
+    const scrim = $(".scrim");
+    const openDialog = (name, from) => {
+      opener = from;
+      scrim.hidden = false;
+      scrim.querySelectorAll("[data-dlg]").forEach((dialog) => { dialog.hidden = dialog.dataset.dlg !== name; });
+      if (name === "add") {
+        $('[data-f="found-yes"]').hidden = state.workTracked;
+        $('[data-f="found-form"]').hidden = state.workTracked;
+        $('[data-f="found-no"]').hidden = !state.workTracked;
+        $('[data-act="confirm-add"]').hidden = state.workTracked;
+        $('[data-f="new-label"]').value = "Work";
+        $('[data-f="new-name"]').value = "work";
+        setHint($('[data-f="new-hint"]'), $('[data-f="new-name"]'), "work", "");
+      } else {
+        const account = state.accounts[state.selected];
+        $('[data-f="rm-title"]').textContent = `Stop tracking ${account.label}?`;
+        $('[data-f="rm-body"]').replaceChildren(
+          "Agent Usage will stop reading this account and forget its cached numbers. The login in ",
+          el("code", "", account.dir), " is not touched: it stays signed in, and you can add it back at any time.");
+      }
+      const first = scrim.querySelector(`[data-dlg="${name}"] :is(input[type="text"], .btn):not([hidden])`);
+      if (first) first.focus();
+    };
+    const closeDialog = () => {
+      scrim.hidden = true;
+      if (opener) opener.focus();
+    };
+    scrim.addEventListener("keydown", (event) => { if (event.key === "Escape") closeDialog(); });
+    win.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-act]");
+      if (!button) return;
+      const act = button.dataset.act;
+      if (act === "add") openDialog("add", button);
+      if (act === "remove" && state.accounts.length) openDialog("remove", button);
+      if (act === "close") closeDialog();
+      if (act === "confirm-add") {
+        const input = $('[data-f="new-name"]');
+        const problem = cliNameError(input.value.trim(), null);
+        setHint($('[data-f="new-hint"]'), input, input.value.trim(), problem);
+        if (problem) { input.focus(); return; }
+        state.accounts.push({ name: input.value.trim(), label: $('[data-f="new-label"]').value || "Work", agent: "claude", glyph: "claude-alt", dir: "~/.claude-work", weekly: null, near: null, pace: "none", nearPace: "none", health: "fresh", inBar: true });
+        state.workTracked = true;
+        state.selected = state.accounts.length - 1;
+        closeDialog();
+        render();
+      }
+      if (act === "confirm-remove") {
+        const [gone] = state.accounts.splice(state.selected, 1);
+        if (gone.dir === "~/.claude-work") state.workTracked = false;
+        state.selected = Math.max(0, Math.min(state.selected, state.accounts.length - 1));
+        closeDialog();
+        render();
+      }
+    });
+
+    render();
+    renderDays();
+    showPane(host.dataset.win);
+  });
+})();
+</script>

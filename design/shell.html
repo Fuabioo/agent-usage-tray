@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Usage: design for sign-off</title>
+<style>
+/* TOKENS */
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body { margin: 0; background: var(--au-canvas); color: var(--au-text); font: var(--au-size-page)/1.5 var(--au-font); }
+a { color: var(--au-accent-text); }
+:focus-visible { outline: 2px solid var(--au-accent-text); outline-offset: 2px; }
+.page-bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: var(--au-space-4); padding: var(--au-space-3) var(--au-space-6); background: var(--au-surface); border-bottom: 1px solid var(--au-stroke-subtle); }
+.page-bar nav { display: flex; gap: var(--au-space-4); overflow-x: auto; flex: 1; }
+.page-bar nav a { color: var(--au-text-2); text-decoration: none; white-space: nowrap; font-size: var(--au-size-body); }
+.page-bar nav a:hover { color: var(--au-text); }
+.page-bar button { font: var(--au-size-body) var(--au-font); color: var(--au-text); background: var(--au-control); border: 0; border-radius: var(--au-radius-pill); padding: 6px 12px; cursor: pointer; }
+.page-bar button:hover { background: var(--au-control-hover); }
+main { max-width: 1200px; margin: 0 auto; padding: var(--au-space-12) var(--au-space-6); }
+h1 { font-size: var(--au-size-h1); line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 var(--au-space-4); }
+main > section { padding: var(--au-space-12) 0; border-top: 1px solid var(--au-stroke-subtle); }
+main > section > h2 { font-size: var(--au-size-h2); line-height: 1.2; letter-spacing: -0.01em; margin: 0 0 var(--au-space-3); }
+.key { max-width: 68ch; color: var(--au-text-2); margin: 0 0 var(--au-space-6); }
+main h3 { font-size: var(--au-size-page); line-height: 1.4; margin: var(--au-space-8) 0 var(--au-space-3); }
+main table { width: 100%; border-collapse: collapse; font-size: var(--au-size-body); }
+main th, main td { text-align: left; vertical-align: top; padding: var(--au-space-2) var(--au-space-4) var(--au-space-2) 0; border-bottom: 1px solid var(--au-stroke-subtle); }
+main th { color: var(--au-text-2); font-weight: 600; }
+details.more { margin: var(--au-space-4) 0; border: 1px solid var(--au-stroke-subtle); border-radius: var(--au-radius-md); background: var(--au-surface); }
+details.more > summary { cursor: pointer; padding: var(--au-space-3) var(--au-space-4); font-size: var(--au-size-body); font-weight: 600; }
+details.more > :not(summary) { margin-left: var(--au-space-4); margin-right: var(--au-space-4); }
+details.more > :last-child:not(summary) { margin-bottom: var(--au-space-4); }
+details.more > table { width: calc(100% - 2 * var(--au-space-4)); }
+.page-bar nav a[aria-current="true"] { color: var(--au-text); font-weight: 600; }
+.gate { background: var(--au-surface); border: 1px solid var(--au-accent-text); border-radius: var(--au-radius-md); padding: var(--au-space-4); margin: var(--au-space-4) 0; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<header class="page-bar">
+  <nav aria-label="Sections"><!-- NAV --></nav>
+  <button type="button" id="theme-switch">Theme: system</button>
+</header>
+<main>
+<!-- SECTIONS -->
+</main>
+<script>
+(() => {
+  const order = ["system", "light", "dark"];
+  const button = document.getElementById("theme-switch");
+  const apply = (theme) => {
+    document.documentElement.dataset.theme = theme;
+    button.textContent = `Theme: ${theme}`;
+  };
+  const requested = new URLSearchParams(location.search).get("theme");
+  if (order.includes(requested)) apply(requested);
+  button.addEventListener("click", () => {
+    const current = order.indexOf(document.documentElement.dataset.theme);
+    apply(order[(current + 1) % order.length]);
+  });
+  const links = [...document.querySelectorAll(".page-bar nav a")];
+  const markCurrent = () => {
+    const passed = links.filter((link) => document.querySelector(link.getAttribute("href")).getBoundingClientRect().top < 160);
+    const current = passed.at(-1) ?? links[0];
+    links.forEach((link) => link.setAttribute("aria-current", String(link === current)));
+  };
+  addEventListener("scroll", markCurrent, { passive: true });
+  markCurrent();
+})();
+</script>
+</body>
+</html>

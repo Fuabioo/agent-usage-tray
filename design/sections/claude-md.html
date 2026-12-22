@@ -1,0 +1,83 @@
+<style>
+#sec-claude-md .lede { max-width: 72ch; color: var(--au-text-2); font-size: var(--au-size-body); margin: var(--au-space-3) 0 0; }
+#sec-claude-md .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: var(--au-space-4); align-items: start; }
+#sec-claude-md figure { margin: 0; min-width: 0; }
+#sec-claude-md figcaption { display: flex; justify-content: space-between; gap: var(--au-space-3); font-size: var(--au-size-caption); color: var(--au-text-2); margin-bottom: var(--au-space-1); text-transform: uppercase; letter-spacing: 0.04em; }
+#sec-claude-md pre { color-scheme: dark; margin: 0; padding: var(--au-space-4); border-radius: var(--au-radius-md); font: var(--au-size-body)/1.55 var(--au-mono); background: var(--au-terminal); color: var(--au-terminal-text); border: 1px solid var(--au-stroke-subtle); overflow-x: auto; }
+#sec-claude-md pre.doc { white-space: pre-wrap; overflow-wrap: anywhere; }
+#sec-claude-md pre.after { border-color: var(--au-accent-text); }
+#sec-claude-md pre .d { color: var(--au-terminal-dim); }
+#sec-claude-md pre .b { font-weight: 700; }
+#sec-claude-md pre .ok { color: var(--au-green); }
+#sec-claude-md pre .over { color: var(--au-red); }
+#sec-claude-md mark { background: var(--au-control-hover); color: inherit; border-radius: var(--au-radius-sm); padding: 0 var(--au-space-1); }
+#sec-claude-md code { white-space: nowrap; font: var(--au-size-body) var(--au-mono); background: var(--au-control); border-radius: var(--au-radius-sm); padding: 1px var(--au-space-1); }
+#sec-claude-md .scroll { overflow-x: auto; }
+#sec-claude-md .gate .pick { margin: 0 0 var(--au-space-1); font-size: var(--au-size-body); }
+#sec-claude-md .gate .alt { margin: 0; font-size: var(--au-size-body); color: var(--au-text-2); }
+</style>
+
+<p class="key">The Quotas section drops from a 149-character command with a hand-copied hash to two lines: one command to run, and which row to judge.</p>
+
+<div class="pair">
+  <figure>
+    <figcaption><span>Before</span><span>7 lines, says how, not what to do</span></figcaption>
+<pre class="doc" tabindex="0" role="region" aria-label="Quotas section today">## Quotas
+
+You can use the `agent-usage` CLI with the `--json` flag to check the ai agent subscription quotas.
+
+e.g.
+
+- `agent-usage claude --json` gives you my main account quota
+- `agent-usage claude <mark>--config-dir ~/.claude-personal --keychain-service "Claude Code-credentials-791fb149" --id claude-personal --label Personal</mark> --json` gives you my personal account quota</pre>
+  </figure>
+  <figure>
+    <figcaption><span>After</span><span>2 lines, no flags, no account names</span></figcaption>
+<pre class="doc after" tabindex="0" role="region" aria-label="Proposed Quotas section">## Quotas
+
+`agent-usage` prints one row per AI subscription, each with a verdict; `*` marks the account this session runs on.
+Judge only the `*` row, or the row of an agent you are about to delegate to: on `tight`, `over` or `out` keep the work light and tell me, on `cached` or `error` say the quota is unknown. Ignore the other rows; you cannot switch your own account.</pre>
+  </figure>
+</div>
+
+<h3>What the agent then sees, and does</h3>
+<div class="pair">
+  <figure>
+    <figcaption><span>One call inside a Claude Code session</span><span>reset column cut for width</span></figcaption>
+<pre tabindex="0" role="region" aria-label="Output an agent reads"><span class="d">$</span> <span class="b">agent-usage</span>
+<span class="d">            VERDICT  TODAY     DAY  WEEK      NEAR TERM</span>
+<span class="b">*</span> claude    <span class="ok">ok</span>       33% left  3/4  42% used  last 5h  6%
+  codex     <span class="over">over</span>     5% over   2/4  55% used  last 5h 11%
+            Out about Tue at this rate, 53% a day.
+  personal  <span class="b">cached</span>   -         -    22% used  session 20%
+            Read 1:15 am. Could not refresh.
+
+<span class="d">* is the account this session runs on.</span></pre>
+  </figure>
+  <div class="scroll"><table>
+    <tr><th>Row</th><th>Verdict</th><th>What the agent does</th></tr>
+    <tr><td><code>* claude</code></td><td><code>ok</code></td><td>Carries on. This is the only row that limits its own work.</td></tr>
+    <tr><td>codex</td><td><code>over</code></td><td>Nothing, unless it is about to hand work to Codex. Then it keeps that work light and says so.</td></tr>
+    <tr><td>personal</td><td><code>cached</code></td><td>Nothing. The session cannot move to that account.</td></tr>
+  </table></div>
+</div>
+
+<div class="gate" id="gate-rule">
+  <p class="pick"><b>The second line. Pick: keep the rule in CLAUDE.md, scoped to the session's own row.</b> Without it an agent reacts to trouble on an account it cannot use, or reads a cached number as current.</p>
+  <p class="alt">Alternative: the first line only, and trust the verdict words. Half the text, but the decision moves from your file to the model's guess.</p>
+</div>
+
+<details class="more">
+  <summary>What was cut from the text, and why it is safe</summary>
+  <div class="scroll"><table>
+    <tr><th>Cut</th><th>Why it is safe</th></tr>
+    <tr><td>The four flags of the second login</td><td>They are the <code>personal</code> entry in the config file.</td></tr>
+    <tr><td>Which account is which</td><td>The CLI marks the session's own row from <code>CLAUDE_CONFIG_DIR</code>, so the text needs no account names and survives a rename.</td></tr>
+    <tr><td><code>--json</code></td><td>The text output leads with the verdict. Scripts still have <code>--json</code>.</td></tr>
+    <tr><td>How to read the numbers</td><td>Each row carries its verdict and a reason. A cached row shows no pace to misread.</td></tr>
+    <tr><td>"Use another account"</td><td>An agent cannot switch its own login, so that advice could not be followed.</td></tr>
+    <tr><td>No <code>*</code> row</td><td>The session's folder is not tracked; the agent has no row to judge and says so.</td></tr>
+  </table></div>
+</details>
+
+<p class="lede">The real <code>~/CLAUDE.md</code> is not changed by this design; the swap ships with the CLI release.</p>

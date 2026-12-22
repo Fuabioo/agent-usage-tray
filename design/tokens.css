@@ -1,0 +1,72 @@
+:root {
+  color-scheme: light dark;
+
+  --au-canvas: light-dark(oklch(0.955 0.004 260), oklch(0.165 0.007 260));
+  --au-surface: light-dark(oklch(1 0 0), oklch(0.215 0.008 260));
+  --au-surface-subtle: light-dark(oklch(0.98 0.003 260), oklch(0.25 0.009 260));
+  --au-surface-raised: light-dark(oklch(1 0 0), oklch(0.29 0.01 260));
+  --au-control: light-dark(oklch(0 0 0 / 0.06), oklch(1 0 0 / 0.09));
+  --au-control-hover: light-dark(oklch(0 0 0 / 0.1), oklch(1 0 0 / 0.14));
+  --au-stroke: light-dark(oklch(0 0 0 / 0.14), oklch(1 0 0 / 0.16));
+  --au-stroke-subtle: light-dark(oklch(0 0 0 / 0.07), oklch(1 0 0 / 0.09));
+  --au-scrim: light-dark(oklch(0 0 0 / 0.28), oklch(0 0 0 / 0.55));
+  --au-track: light-dark(oklch(0 0 0 / 0.1), oklch(1 0 0 / 0.13));
+
+  --au-text: light-dark(oklch(0.17 0.007 260), oklch(0.985 0.003 260));
+  --au-text-2: light-dark(oklch(0.43 0.012 260), oklch(0.75 0.01 260));
+  --au-text-3: light-dark(oklch(0.5 0.012 260), oklch(0.68 0.011 260));
+
+  /* Pace is the only meaning color carries in the product UI. */
+  --au-surplus: light-dark(oklch(0.46 0.085 185), oklch(0.85 0.11 180));
+  --au-green: light-dark(oklch(0.46 0.13 150), oklch(0.82 0.15 150));
+  --au-yellow: light-dark(oklch(0.47 0.1 75), oklch(0.85 0.14 85));
+  --au-red: light-dark(oklch(0.5 0.19 25), oklch(0.75 0.15 25));
+  --au-surplus-soft: color-mix(in oklab, var(--au-surplus) 14%, transparent);
+  --au-green-soft: color-mix(in oklab, var(--au-green) 14%, transparent);
+  --au-yellow-soft: color-mix(in oklab, var(--au-yellow) 14%, transparent);
+  --au-red-soft: color-mix(in oklab, var(--au-red) 14%, transparent);
+
+  --au-accent: light-dark(oklch(0.52 0.19 275), oklch(0.55 0.18 275));
+  --au-accent-text: light-dark(oklch(0.5 0.19 275), oklch(0.8 0.11 275));
+  --au-on-accent: oklch(1 0 0);
+
+  --au-terminal: oklch(0.17 0.007 260);
+  --au-terminal-text: oklch(0.96 0.003 260);
+  --au-terminal-dim: oklch(0.68 0.011 260);
+  --au-terminal-stroke: oklch(1 0 0 / 0.12);
+  --au-desktop: light-dark(oklch(0.78 0.05 275), oklch(0.3 0.05 275));
+  --au-menubar: light-dark(oklch(1 0 0 / 0.55), oklch(0 0 0 / 0.4));
+
+  --au-space-1: 4px;
+  --au-space-2: 8px;
+  --au-space-3: 12px;
+  --au-space-4: 16px;
+  --au-space-5: 20px;
+  --au-space-6: 24px;
+  --au-space-8: 32px;
+  --au-space-12: 48px;
+
+  --au-radius-sm: 6px;
+  --au-radius-md: 10px;
+  --au-radius-lg: 14px;
+  --au-radius-window: 20px;
+  --au-radius-pill: 999px;
+
+  --au-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --au-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --au-size-caption: 11px;
+  --au-size-body: 13px;
+  --au-size-title: 15px;
+  --au-size-reading: 22px;
+  --au-size-page: 16px;
+  --au-size-h2: 28px;
+  --au-size-h1: 44px;
+
+  --au-shadow-popover: 0 0 0 0.5px var(--au-stroke), 0 18px 50px oklch(0 0 0 / 0.28);
+  --au-motion-fast: 120ms;
+  --au-motion-base: 220ms;
+  --au-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+[data-theme="light"] { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; }

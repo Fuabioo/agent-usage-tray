@@ -1,0 +1,494 @@
+<style>
+#sec-cli .lede { max-width: 72ch; color: var(--au-text-2); font-size: var(--au-size-body); margin: 0 0 var(--au-space-3); }
+#sec-cli .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: var(--au-space-4); align-items: start; }
+#sec-cli .cols.wide-left { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+#sec-cli .cols.out { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+#sec-cli .cols.pair { grid-template-columns: repeat(auto-fit, minmax(480px, 1fr)); }
+#sec-cli figure { margin: 0; min-width: 0; }
+#sec-cli figcaption { font-size: var(--au-size-caption); color: var(--au-text-2); margin-bottom: var(--au-space-1); text-transform: uppercase; letter-spacing: 0.04em; }
+#sec-cli pre { margin: 0; padding: var(--au-space-4); border-radius: var(--au-radius-md); font: var(--au-size-body)/1.55 var(--au-mono); overflow-x: auto; tab-size: 2; }
+#sec-cli pre.term { color-scheme: dark; background: var(--au-terminal); color: var(--au-terminal-text); border: 1px solid var(--au-stroke-subtle); }
+#sec-cli pre.file { background: var(--au-surface); color: var(--au-text); border: 1px solid var(--au-stroke-subtle); }
+#sec-cli pre.term .d { color: var(--au-terminal-dim); }
+#sec-cli pre .b { font-weight: 700; }
+#sec-cli pre.term .ok { color: var(--au-green); }
+#sec-cli pre.term .over { color: var(--au-red); }
+#sec-cli code { white-space: nowrap; font: var(--au-size-body) var(--au-mono); background: var(--au-control); border-radius: var(--au-radius-sm); padding: 1px var(--au-space-1); }
+#sec-cli .count { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--au-space-3); margin: 0 0 var(--au-space-6); }
+#sec-cli .count div { background: var(--au-surface); border: 1px solid var(--au-stroke-subtle); border-radius: var(--au-radius-md); padding: var(--au-space-3) var(--au-space-4); }
+#sec-cli .count b { display: block; font-size: var(--au-size-reading); font-variant-numeric: tabular-nums; }
+#sec-cli .count span { font-size: var(--au-size-body); color: var(--au-text-2); }
+#sec-cli .scroll { overflow-x: auto; }
+#sec-cli .fate { display: inline-block; min-width: 62px; text-align: center; font-size: var(--au-size-caption); font-weight: 700; border-radius: var(--au-radius-pill); padding: 1px var(--au-space-2); border: 1px solid var(--au-stroke); color: var(--au-text-2); white-space: nowrap; }
+#sec-cli .fate.keep { background: var(--au-accent); border-color: var(--au-accent); color: var(--au-on-accent); }
+#sec-cli .fate.config, #sec-cli .fate.auto { border-color: var(--au-accent-text); color: var(--au-accent-text); }
+#sec-cli .steps { list-style: none; margin: 0 var(--au-space-4); padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--au-space-3); counter-reset: step; font-size: var(--au-size-body); }
+#sec-cli .steps li { counter-increment: step; border: 1px solid var(--au-stroke-subtle); border-radius: var(--au-radius-md); padding: var(--au-space-3); }
+#sec-cli .steps li::before { content: counter(step) ". "; font-weight: 700; }
+#sec-cli .steps span { display: block; color: var(--au-text-2); margin-top: var(--au-space-1); }
+#sec-cli .gate .pick { margin: 0 0 var(--au-space-1); font-size: var(--au-size-body); }
+#sec-cli .gate .alt { margin: 0; font-size: var(--au-size-body); color: var(--au-text-2); }
+#sec-cli .gap { margin-top: var(--au-space-4); }
+#sec-cli .gap-s { margin-top: var(--au-space-3); }
+@media (max-width: 800px) { #sec-cli .cols.wide-left, #sec-cli .cols.out { grid-template-columns: minmax(0, 1fr); } }
+</style>
+
+<p class="key">Five commands and three flags replace 18 flags. Accounts live in the config file, so a second login is <code>agent-usage personal</code>, and every row starts with a one-word verdict.</p>
+
+<div class="count">
+  <div><b>18 &rarr; 3</b><span>flags: <code>--json</code>, <code>--fresh</code>, <code>--label</code></span></div>
+  <div><b>3 &rarr; 4</b><span>verbs in the first slot, now reserved so no name can collide</span></div>
+  <div><b>149 &rarr; 20</b><span>characters to read the second login</span></div>
+  <div><b>0</b><span>settings the app passes as flags</span></div>
+</div>
+
+<div class="cols wide-left">
+  <figure>
+    <figcaption>The entire help text</figcaption>
+<pre class="term" tabindex="0" role="region" aria-label="Proposed help text"><span class="d">$</span> <span class="b">agent-usage --help</span>
+Show how much of each coding agent's quota is left.
+
+<span class="b">Usage:</span>
+  agent-usage [name]               Show every account, or one
+  agent-usage add [name] [dir]     Track a login; alone, list the ones found
+  agent-usage remove &lt;name&gt;        Stop tracking an account
+  agent-usage rename &lt;old&gt; &lt;new&gt;   Rename an account, keeping its history
+  agent-usage config [key value]   Show settings, or change one
+
+<span class="b">Options:</span>
+      --json      Print JSON instead of text
+      --fresh     Read live now, skipping the 60 s cache
+  -h, --help      Show help
+  -V, --version   Show version and build commit
+
+<span class="b">Config keys:</span>
+  work_days   1 to 7
+  order       Account names in display order: a,b,c
+
+<span class="b">Verdicts:</span>
+  ok      Inside today's budget
+  tight   Under half a day of budget left, or burning fast
+  over    Nothing left of today's budget
+  out     Week or session used up until it resets
+  cached  No live reading, last known numbers shown
+  error   No reading at all
+
+<span class="b">Exit codes:</span>
+  0  Output is complete, cached rows included
+  1  The named account, or every account, has no reading
+  2  Bad command, unknown account or broken config
+
+Inside Claude Code, * marks the account the session runs on.
+Config: ~/.config/agent-usage/config.json</pre>
+  </figure>
+  <figure>
+    <figcaption>add, the one command with more to say</figcaption>
+<pre class="term" tabindex="0" role="region" aria-label="Help for add"><span class="d">$</span> <span class="b">agent-usage add --help</span>
+Track a login by its config folder.
+
+<span class="b">Usage:</span>
+  agent-usage add               List logins found here
+  agent-usage add &lt;name&gt; &lt;dir&gt;  Track that login
+  agent-usage add claude        Track ~/.claude
+  agent-usage add codex         Track ~/.codex
+
+<span class="b">Options:</span>
+      --label &lt;text&gt;  Name shown in the app
+                      (default: the name, capitalized)
+
+The agent is read from the folder.
+Names: a-z, 0-9 and dashes, starting with a letter.
+Taken: add, remove, rename, config, help, all, list.</pre>
+    <p class="lede gap-s"><code>rename</code> also takes <code>--label</code>; the same name twice changes only the label.</p>
+  </figure>
+</div>
+
+<h3>What a person sees</h3>
+<div class="cols out">
+  <figure>
+    <figcaption>Every account</figcaption>
+<pre class="term" tabindex="0" role="region" aria-label="Output of agent-usage"><span class="d">$</span> <span class="b">agent-usage</span>
+<span class="d">          VERDICT  TODAY     DAY  WEEK      NEAR TERM     RESETS</span>
+claude    <span class="ok">ok</span>       33% left  3/4  42% used  last 5h  6%   Thu 24 Dec 8:00 pm, in 3d 2h
+codex     <span class="over">over</span>     5% over   2/4  55% used  last 5h 11%   Sat 26 Dec 12:05 pm, in 4d 18h
+          Out about Tue at this rate, 53% a day.
+personal  <span class="b">cached</span>   -         -    22% used  session 20%   Fri 25 Dec 10:59 am, in 3d 17h
+          Read 1:15 am. Could not refresh.
+
+<span class="d">TODAY is in points of the week. 4 work days, 25 points a day.</span>
+<span class="d">$</span> <span class="b">echo $?</span>
+0</pre>
+  </figure>
+  <figure>
+    <figcaption>One account</figcaption>
+<pre class="term" tabindex="0" role="region" aria-label="Output of agent-usage codex"><span class="d">$</span> <span class="b">agent-usage codex</span>
+codex  <span class="over">over</span>  5% of the week past today's pace
+  <span class="d">day</span>      2 of 4, 25% of the week a day
+  <span class="d">week</span>     55% used
+  <span class="d">last 5h</span>  11% used
+  <span class="d">rate</span>     53% a day, out about Tue
+  <span class="d">resets</span>   Sat 26 Dec 12:05 pm, in 4d 18h</pre>
+    <p class="lede gap-s">Inside a Claude Code session its own row starts with <code>*</code>. A cached row shows no pace.</p>
+  </figure>
+</div>
+
+<h3>What an agent or the app parses</h3>
+<div class="cols wide-left">
+  <figure>
+    <figcaption>agent-usage --json, run inside a Claude Code session on ~/.claude</figcaption>
+<pre class="file" tabindex="0" role="region" aria-label="Proposed JSON output">{
+  "now": "2026-12-21T23:10:00Z",
+  "work_days": 4,
+  "daily_budget": 25,
+  "accounts": [
+    {
+      "name": "claude",
+      "agent": "claude",
+      "label": "Claude Code",
+      <span class="b">"current": true,</span>
+      <span class="b">"verdict": "ok",</span>
+      <span class="b">"summary": "33% of the week under today's pace, about 1.3 days of budget",</span>
+      "health": "live",
+      "read_at": "2026-12-21T23:09:41Z",
+      "today": { "left_pct": 33, "pace": "green", "day": 3 },
+      "week": { "used_pct": 42, "resets_at": "2026-12-25T02:00:00Z" },
+      "near": { "kind": "last_5h", "used_pct": 6, "pace": "green" }
+    },
+    {
+      "name": "codex",
+      "agent": "codex",
+      "label": "Codex",
+      <span class="b">"verdict": "over",</span>
+      <span class="b">"summary": "5% of the week past today's pace, out about Tue at 53% a day",</span>
+      "health": "live",
+      "read_at": "2026-12-21T23:09:41Z",
+      "today": { "left_pct": -5, "pace": "red", "day": 2 },
+      "week": { "used_pct": 55, "resets_at": "2026-12-26T18:05:00Z" },
+      "near": { "kind": "last_5h", "used_pct": 11, "pace": "green" },
+      "burn": { "pct_per_day": 53, "out_at": "2026-12-22T19:33:00Z" }
+    },
+    {
+      "name": "personal",
+      "agent": "claude",
+      "label": "Personal",
+      <span class="b">"verdict": "cached",</span>
+      <span class="b">"summary": "Last read 1:15 am, 22% of the week used then. Could not refresh",</span>
+      "health": "cached",
+      "read_at": "2026-12-21T07:15:00Z",
+      "week": { "used_pct": 22, "resets_at": "2026-12-25T16:59:00Z" },
+      "near": { "kind": "session", "used_pct": 20 }
+    }
+  ]
+}</pre>
+  </figure>
+  <div>
+    <figure>
+      <figcaption>Health: where the reading came from</figcaption>
+      <div class="scroll"><table>
+        <tr><th>Health</th><th>Verdict</th><th>Carries</th></tr>
+        <tr><td><code>live</code></td><td>Rule below</td><td>Everything</td></tr>
+        <tr><td><code>cached</code></td><td><code>cached</code></td><td>Numbers, no pace, no <code>today</code></td></tr>
+        <tr><td><code>expired</code></td><td><code>error</code></td><td>No numbers</td></tr>
+        <tr><td><code>missing</code></td><td><code>error</code></td><td>No numbers</td></tr>
+      </table></div>
+    </figure>
+    <figure class="gap">
+      <figcaption>Verdict when live, first match wins</figcaption>
+      <div class="scroll"><table>
+        <tr><th>Verdict</th><th>When</th></tr>
+        <tr><td><code>out</code></td><td>Week or session at 100%</td></tr>
+        <tr><td><code>over</code></td><td>Nothing left of today's budget</td></tr>
+        <tr><td><code>tight</code></td><td>Up to half a day left, or a red near term: session over 80%, or a day's budget gone in 5h</td></tr>
+        <tr><td><code>ok</code></td><td>None of the above</td></tr>
+      </table></div>
+    </figure>
+    <p class="lede gap-s"><code>current</code> appears only on the caller's own row. A signed-out account is <code>error</code>, and its summary starts "Signed out" with the login command.</p>
+  </div>
+</div>
+<details class="more">
+  <summary>JSON rules and what was trimmed from today's contract</summary>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>Detail</th></tr>
+    <tr><td><code>current</code></td><td>When <code>CLAUDECODE</code> is set, <code>CLAUDE_CONFIG_DIR</code> (unset means <code>~/.claude</code>) is matched against account folders. No match, no marker. Never guessed for Codex.</td></tr>
+    <tr><td><code>summary</code></td><td>Says what the percentage is of. 33 points of the week is 1.3 days of budget at 25 a day, not a third of a day.</td></tr>
+    <tr><td>Cached cause</td><td>The summary says "Could not refresh". A <code>problem</code> object with <code>kind</code> and <code>message</code> is added only when the CLI knows the cause.</td></tr>
+    <tr><td>Number, not color</td><td>Today's pace code turns red at a quarter day left, while budget remains. That reads <code>tight</code>; <code>over</code> starts at zero.</td></tr>
+    <tr><td>Named call</td><td>Same envelope with one entry. <code>burn</code> appears once enough samples exist.</td></tr>
+  </table></div>
+  <div class="scroll gap"><table>
+    <tr><th>Gone</th><th>Why</th></tr>
+    <tr><td><code>windows[]</code>, <code>trend.recent</code></td><td>Named <code>week</code> and <code>near</code>; no array to search</td></tr>
+    <tr><td><code>remaining_pct</code>, <code>resets_in_secs</code>, <code>reset_day_local</code>, <code>daily_ceiling</code></td><td>Derivable from fields kept</td></tr>
+    <tr><td><code>stale</code>, <code>stale_reason</code>, <code>error</code></td><td>Folded into <code>verdict</code>, <code>health</code>, <code>problem</code></td></tr>
+    <tr><td><code>exhausts_before_reset</code>, <code>measured_over_secs</code></td><td><code>burn.out_at</code> appears only when it lands before the reset</td></tr>
+    <tr><td><code>agent.source</code>, <code>config{}</code> per agent, <code>pool</code></td><td>Unused, hoisted to the top, Hyper</td></tr>
+  </table></div>
+</details>
+
+<div class="gate" id="gate-output">
+  <p class="pick"><b>Default output. Pick: text always, JSON only with <code>--json</code>.</b> No TTY detection, so the same command prints the same thing in a terminal, a pipe, a Rex block and an agent's shell.</p>
+  <p class="alt">Alternative: text on a TTY, JSON when piped. Saves agents a flag, but output then depends on how a script was launched. Risk of the pick: callers relying on today's JSON default must add <code>--json</code>; they fail loudly at parse, never with wrong numbers.</p>
+</div>
+
+<h3>Accounts</h3>
+<div class="cols pair">
+  <figure>
+    <figcaption>Find logins: add with no name</figcaption>
+<pre class="term" tabindex="0" role="region" aria-label="Output of agent-usage add with no name"><span class="d">$</span> <span class="b">agent-usage add</span>
+Found here, not tracked yet:
+  claude  ~/.claude-personal  signed in
+Track it: agent-usage add personal ~/.claude-personal</pre>
+  </figure>
+  <figure>
+    <figcaption>The same with --json, for the app's Add sheet</figcaption>
+<pre class="file" tabindex="0" role="region" aria-label="Found logins as JSON">{ "found": [
+  { "agent": "claude", "dir": "~/.claude-personal",
+    "name": "personal", "signed_in": true }
+] }</pre>
+  </figure>
+  <figure>
+    <figcaption>Add, rename, reorder, remove</figcaption>
+<pre class="term" tabindex="0" role="region" aria-label="Managing accounts"><span class="d">$</span> <span class="b">agent-usage add personal ~/.claude-personal</span>
+Added personal (Claude Code, ~/.claude-personal).
+<span class="d">$</span> <span class="b">agent-usage rename personal home</span>
+Renamed personal to home. Cache and history kept.
+<span class="d">$</span> <span class="b">agent-usage config order home,claude,codex</span>
+order = home, claude, codex
+<span class="d">$</span> <span class="b">agent-usage remove codex</span>
+Removed codex. Add it back with: agent-usage add codex</pre>
+  </figure>
+  <figure>
+    <figcaption>Settings and version</figcaption>
+<pre class="term" tabindex="0" role="region" aria-label="Output of config and version"><span class="d">$</span> <span class="b">agent-usage config</span>
+<span class="d">file</span>       ~/.config/agent-usage/config.json
+<span class="d">work_days</span>  4 (25% of the week a day)
+<span class="d">order</span>      claude, codex, personal
+<span class="d">accounts</span>   claude    claude  ~/.claude
+           codex     codex   ~/.codex
+           personal  claude  ~/.claude-personal  "Personal"
+<span class="d">$</span> <span class="b">agent-usage --version</span>
+agent-usage 0.2.0 (f12ebda)</pre>
+  </figure>
+</div>
+<details class="more">
+  <summary>Account rules: names, folders, rename, order, writes</summary>
+  <div class="scroll"><table>
+    <tr><th>Question</th><th>Answer</th></tr>
+    <tr><td>Name against verb</td><td>The verbs, plus <code>all</code> and <code>list</code>, are refused as names at <code>add</code>, at <code>rename</code> and at config load.</td></tr>
+    <tr><td>Same login twice</td><td><code>add</code> never renames. A folder already tracked is exit 2, "already tracked as X".</td></tr>
+    <tr><td>Which agent</td><td>Read from the folder: a Claude Code or a Codex login. Neither found is exit 2. Only <code>add claude</code> and <code>add codex</code> may omit the folder.</td></tr>
+    <tr><td>Rename and label</td><td><code>rename &lt;old&gt; &lt;new&gt;</code>, with <code>--label</code> for the label. Cache and history are keyed by agent plus folder, so they survive.</td></tr>
+    <tr><td>Reorder</td><td><code>config order a,b,c</code> must list every account once, else exit 2 and no change. <code>add</code> appends.</td></tr>
+    <tr><td>Credentials</td><td>The account's own folder, then its derived Keychain service. Never another account's login.</td></tr>
+    <tr><td>Discovery</td><td>Bare <code>add</code> looks for untracked agent folders in the home directory and says whether each is signed in. It reads no usage.</td></tr>
+    <tr><td>Visibility</td><td>The CLI and the popover always show every tracked account. "Show in menu bar" is an app preference.</td></tr>
+    <tr><td>Writes</td><td>A lock around read, modify and write; a uniquely named temp file; an atomic rename.</td></tr>
+    <tr><td>Version</td><td>With <code>--json</code>: <code>{"version": "0.2.0", "commit": "f12ebda"}</code>.</td></tr>
+  </table></div>
+</details>
+<details class="more">
+  <summary>Error cases and their exit codes</summary>
+  <p class="lede">Text errors go to stderr. With <code>--json</code>, stdout is always one parseable document, including on exit 2.</p>
+  <div class="cols pair">
+    <figure>
+      <figcaption>Unknown name, exit 2</figcaption>
+<pre class="term" tabindex="0" role="region" aria-label="Unknown account error"><span class="d">$</span> <span class="b">agent-usage persnal</span>
+agent-usage: no account named "persnal". Did you mean "personal"?
+Accounts: claude, codex, personal
+Add one: agent-usage add &lt;name&gt; &lt;dir&gt;</pre>
+    </figure>
+    <figure>
+      <figcaption>The same with --json</figcaption>
+<pre class="file" tabindex="0" role="region" aria-label="Unknown account error as JSON">{ "error": {
+  "kind": "unknown_account",
+  "message": "no account named \"persnal\"",
+  "accounts": ["claude", "codex", "personal"]
+} }</pre>
+    </figure>
+    <figure>
+      <figcaption>Broken config, exit 2, nothing fetched</figcaption>
+<pre class="term" tabindex="0" role="region" aria-label="Broken config error"><span class="d">$</span> <span class="b">agent-usage</span>
+agent-usage: ~/.config/agent-usage/config.json, line 3:
+unknown key "work_dayz". Known keys: version, work_days,
+accounts.</pre>
+    </figure>
+    <figure>
+      <figcaption>The same with --json: the app shows line and key</figcaption>
+<pre class="file" tabindex="0" role="region" aria-label="Broken config error as JSON">{ "error": {
+  "kind": "config",
+  "message": "unknown key \"work_dayz\"",
+  "path": "~/.config/agent-usage/config.json",
+  "line": 3,
+  "key": "work_dayz"
+} }</pre>
+    </figure>
+    <figure>
+      <figcaption>Signed out, exit 1 when it is the named account</figcaption>
+<pre class="term" tabindex="0" role="region" aria-label="Signed-out accounts"><span class="d">$</span> <span class="b">agent-usage personal</span>
+personal  <span class="b">error</span>  Signed out. Sign in:
+  CLAUDE_CONFIG_DIR=~/.claude-personal claude auth login
+<span class="d">$</span> <span class="b">agent-usage codex</span>
+codex  <span class="b">error</span>  Signed out, login expired. Sign in: codex login</pre>
+    </figure>
+    <figure>
+      <figcaption>The same entry with --json</figcaption>
+<pre class="file" tabindex="0" role="region" aria-label="Signed-out account as JSON">{
+  "name": "personal", "agent": "claude", "label": "Personal",
+  "verdict": "error",
+  "summary": "Signed out. Sign in: CLAUDE_CONFIG_DIR=~/.claude-personal claude auth login",
+  "health": "missing"
+}</pre>
+    </figure>
+    <figure>
+      <figcaption>Refused adds, exit 2, file untouched</figcaption>
+<pre class="term" tabindex="0" role="region" aria-label="Refused add errors"><span class="d">$</span> <span class="b">agent-usage add work ~/.claude</span>
+agent-usage: ~/.claude is already tracked as "claude".
+<span class="d">$</span> <span class="b">agent-usage add rename ~/.claude-x</span>
+agent-usage: "rename" is a command. Pick another name.
+<span class="d">$</span> <span class="b">agent-usage add work</span>
+agent-usage: add needs a folder: agent-usage add work &lt;dir&gt;
+<span class="d">$</span> <span class="b">agent-usage add work ~/notes</span>
+agent-usage: no Claude Code or Codex login in ~/notes.</pre>
+    </figure>
+    <figure>
+      <figcaption>Other refusals, exit 2</figcaption>
+<pre class="term" tabindex="0" role="region" aria-label="Retired syntax, rename and order errors"><span class="d">$</span> <span class="b">agent-usage all</span>
+agent-usage: "all" is gone. Run agent-usage with no name.
+<span class="d">$</span> <span class="b">agent-usage claude --config-dir ~/.claude-personal</span>
+agent-usage: --config-dir is gone. Use: agent-usage add &lt;name&gt; &lt;dir&gt;
+<span class="d">$</span> <span class="b">agent-usage rename personal claude</span>
+agent-usage: "claude" is already the name of ~/.claude.
+<span class="d">$</span> <span class="b">agent-usage config order claude,codex</span>
+agent-usage: order must list every account. Missing: personal.</pre>
+    </figure>
+  </div>
+</details>
+
+<h3>Config file</h3>
+<div class="cols">
+  <figure>
+    <figcaption>~/.config/agent-usage/config.json, mode 0600, written only by the CLI</figcaption>
+<pre class="file" tabindex="0" role="region" aria-label="Config file schema">{
+  "version": 2,
+  "work_days": 4,
+  "accounts": [
+    { "name": "claude", "agent": "claude" },
+    { "name": "codex", "agent": "codex" },
+    {
+      "name": "personal",
+      "agent": "claude",
+      "dir": "~/.claude-personal",
+      "label": "Personal"
+    }
+  ]
+}</pre>
+  </figure>
+  <div class="scroll"><table>
+    <tr><th>Key</th><th>Type</th><th>Meaning</th></tr>
+    <tr><td><code>version</code></td><td>2</td><td>Absent means a file from today; it is upgraded once, in place.</td></tr>
+    <tr><td><code>work_days</code></td><td>1 to 7, default 5</td><td>The daily budget is 100 / work days.</td></tr>
+    <tr><td><code>accounts</code></td><td>list, ordered</td><td>Absent means <code>claude</code> and <code>codex</code>. <code>config order</code> rewrites its order.</td></tr>
+    <tr><td><code>.name</code></td><td>string, unique</td><td>What you type.</td></tr>
+    <tr><td><code>.agent</code></td><td><code>claude</code>, <code>codex</code></td><td>Written by <code>add</code> from what the folder holds.</td></tr>
+    <tr><td><code>.dir</code></td><td>path, optional</td><td>Config folder; absent means the agent's own. The Keychain service and cache key derive from it.</td></tr>
+    <tr><td><code>.label</code></td><td>string, optional</td><td>Shown in the app. Absent means the agent's label, or the name capitalized.</td></tr>
+  </table></div>
+</div>
+<div class="gate" id="gate-budget">
+  <p class="pick"><b><code>daily_budget</code>. Pick: drop the key; the budget is always 100 / work days.</b> Your file says 15 with 5 work days, but the app always passes 20, so the terminal and the tray disagree today. Dropping it moves your terminal pace from 15% to 20% a day, matching the tray.</p>
+  <p class="alt">Alternative: keep <code>daily_budget</code> as an optional key honored by both. The tray then moves to 15% a day and Settings needs a field for it. Either way the upgrade prints the old and the new value.</p>
+</div>
+
+<h3>Migration</h3>
+<div class="cols">
+  <figure>
+    <figcaption>What the upgrade prints, once (with the pick above)</figcaption>
+<pre class="term" tabindex="0" role="region" aria-label="Migration notice">agent-usage: config upgraded to version 2.
+  daily_budget 15 dropped. Pace is now 20% a day
+    (100 / 5 work days), as the app already showed.
+  reset_time, total_credits, hyper_api_key dropped:
+    Hyper is no longer supported.
+The original, with the Hyper key, is in
+config.v1.bak.json. Delete it once the key is revoked.</pre>
+  </figure>
+  <div>
+    <p class="lede">These are your real values, 15% a day and 5 work days; the mocks elsewhere use 4 days.</p>
+    <p class="lede">The file is upgraded in place, once, and older binaries cannot read it. Quit and remove the old app first. Rolling back means restoring <code>config.v1.bak.json</code>.</p>
+  </div>
+</div>
+<div class="gate" id="gate-import">
+  <p class="pick"><b>Who imports the app's accounts. Pick: the app, before its first poll.</b> One <code>agent-usage add</code> per UserDefaults account, marked done only once the CLI lists them. The CLI stays free of macOS preference code, which the COSMIC applet needs.</p>
+  <p class="alt">Alternative: the CLI reads the app's preferences on macOS during the upgrade. No gap when the terminal is used before the app, at the cost of a macOS-only path in the CLI.</p>
+</div>
+<details class="more">
+  <summary>Migration steps and edge cases</summary>
+  <ol class="steps">
+    <li><b>Before, you</b><span>Quit and remove the old app. An older binary rejects a version 2 file.</span></li>
+    <li><b>First run, CLI</b><span>Under the write lock: no <code>version</code> means today's file. Only then are the four retired keys accepted.</span></li>
+    <li><b>Backup, rewrite, CLI</b><span>Copy to <code>config.v1.bak.json</code>, mode 0600, never overwriting one. Then a unique temp file and an atomic rename. A failed copy stops the rewrite.</span></li>
+    <li><b>Import, app</b><span>Before its first poll: one <code>add</code> per UserDefaults account, one at a time, then the work days.</span></li>
+    <li><b>Mark done, app</b><span>Only after <code>agent-usage config --json</code> lists every imported account. Until then the next launch imports again.</span></li>
+  </ol>
+  <div class="scroll gap"><table>
+    <tr><th>Case</th><th>Result</th></tr>
+    <tr><td>Stale Hyper key</td><td>Out of the live file, kept only in the 0600 backup. <code>HYPER_*</code> variables are ignored.</td></tr>
+    <tr><td>Import names</td><td><code>claude-personal</code> becomes <code>personal</code>. If that collides, is invalid or is reserved, the full <code>claude-…</code> id is kept.</td></tr>
+    <tr><td>Keychain override</td><td>An account whose stored service differs from the derived one is not imported. Settings names the account, both services and the reason. Yours matches, so it imports.</td></tr>
+    <tr><td>Import repeated</td><td>An account already tracked under the same name counts as done. The old UserDefaults keys are left unread.</td></tr>
+    <tr><td>Cache and history</td><td>The upgrade renames the <code>claude</code> and <code>codex</code> files to the agent-plus-folder key. <code>add</code> adopts an old <code>claude-&lt;name&gt;</code> history file; usage is re-read.</td></tr>
+    <tr><td>Disabled agents</td><td>Become "Show in menu bar" off, remapped by the app. They stay tracked.</td></tr>
+    <tr><td>Terminal before the app</td><td><code>agent-usage personal</code> exits 2 with the add hint; bare <code>add</code> finds the login.</td></tr>
+    <tr><td>With <code>--json</code></td><td>The notice goes to stderr, so stdout stays one document. The app shows it once in Settings.</td></tr>
+  </table></div>
+</details>
+
+<details class="more">
+  <summary>Every current word and flag: keep, config, automate or delete</summary>
+  <div class="scroll"><table>
+    <tr><th>Today</th><th>Fate</th><th>Becomes</th><th>Reason</th></tr>
+    <tr><td><code>&lt;AGENT&gt;</code></td><td><span class="fate keep">keep</span></td><td><code>[name]</code></td><td>An account name only, and optional.</td></tr>
+    <tr><td><code>all</code></td><td><span class="fate">delete</span></td><td>no name</td><td>The bare command is the common case.</td></tr>
+    <tr><td><code>list</code></td><td><span class="fate">delete</span></td><td>no name; bare <code>add</code> for untracked</td><td>The default output already lists accounts.</td></tr>
+    <tr><td><code>config</code></td><td><span class="fate keep">keep</span></td><td><code>config [key value]</code></td><td>One writer for the file; shows its path.</td></tr>
+    <tr><td><code>--save</code></td><td><span class="fate">delete</span></td><td><code>config key value</code></td><td>Giving a value is the intent to save.</td></tr>
+    <tr><td><code>--status</code></td><td><span class="fate">delete</span></td><td>default</td><td>Text is the default.</td></tr>
+    <tr><td><code>--json</code></td><td><span class="fate keep">keep</span></td><td><code>--json</code></td><td>Explicit, so output never depends on the caller.</td></tr>
+    <tr><td><code>--label</code></td><td><span class="fate keep">keep</span></td><td>on <code>add</code> and <code>rename</code></td><td>Stored as <code>accounts[].label</code>, no longer per run.</td></tr>
+    <tr><td><code>--config-dir</code></td><td><span class="fate config">config</span></td><td><code>accounts[].dir</code></td><td>A fact about an account, not about a run.</td></tr>
+    <tr><td><code>--id</code></td><td><span class="fate config">config</span></td><td><code>accounts[].name</code></td><td>Same.</td></tr>
+    <tr><td><code>--work-days</code></td><td><span class="fate config">config</span></td><td><code>work_days</code></td><td>The app and the terminal must agree.</td></tr>
+    <tr><td><code>--keychain-service</code></td><td><span class="fate auto">automate</span></td><td>derived from <code>dir</code></td><td>Claude Code's own rule; nobody should type a hash.</td></tr>
+    <tr><td><code>--cache-ttl</code></td><td><span class="fate auto">automate</span></td><td>60 s, or <code>--fresh</code></td><td>Only 60 and 0 were ever used.</td></tr>
+    <tr><td><code>--no-cache</code></td><td><span class="fate">delete</span></td><td><code>--fresh</code></td><td><code>--fresh</code> still honors rate-limit backoff.</td></tr>
+    <tr><td><code>--daily-budget</code></td><td><span class="fate">delete</span></td><td>100 / work days</td><td>The flag goes either way; the config key is a gate.</td></tr>
+    <tr><td><code>--creds-path</code></td><td><span class="fate">delete</span></td><td><code>dir</code></td><td>A second way to say the same thing.</td></tr>
+    <tr><td><code>--keychain-account</code></td><td><span class="fate">delete</span></td><td>none</td><td>Derived services hold one entry each.</td></tr>
+    <tr><td><code>--no-keychain</code></td><td><span class="fate">delete</span></td><td>none</td><td>The file is already read first.</td></tr>
+    <tr><td><code>--timeout</code></td><td><span class="fate">delete</span></td><td>fixed 30 s</td><td>No caller sets it.</td></tr>
+    <tr><td><code>--reset-time</code>, <code>--total-credits</code>, <code>--hyper-api-key</code>, <code>HYPER_*</code></td><td><span class="fate">delete</span></td><td>none</td><td>Hyper is removed.</td></tr>
+    <tr><td><code>-h</code>, <code>-V</code></td><td><span class="fate keep">keep</span></td><td>same; <code>-V</code> adds the commit</td><td>Convention; the app shows the build.</td></tr>
+    <tr><td>new</td><td><span class="fate keep">add</span></td><td><code>add</code>, <code>remove</code>, <code>rename</code>, <code>--fresh</code>, <code>config order</code></td><td>Accounts become first-class; one refresh switch.</td></tr>
+  </table></div>
+</details>
+
+<details class="more">
+  <summary>What the app calls, today and proposed</summary>
+  <div class="scroll"><table>
+    <tr><th>App action</th><th>Today</th><th>Proposed</th></tr>
+    <tr><td>Poll</td><td><code>all --json</code> plus 2 to 4 setting flags, then one 7-flag call per extra login</td><td><code>agent-usage --json</code></td></tr>
+    <tr><td>Refresh button</td><td>the same with <code>--cache-ttl 0</code></td><td><code>agent-usage --json --fresh</code></td></tr>
+    <tr><td>Refresh one</td><td><code>&lt;id&gt; --json --cache-ttl 0</code> plus settings</td><td><code>agent-usage personal --json --fresh</code></td></tr>
+    <tr><td>Account health badge</td><td>inferred from <code>stale</code> and <code>error.kind</code></td><td><code>accounts[].health</code></td></tr>
+    <tr><td>Add sheet: what is on this machine</td><td>none; the folder is typed by hand</td><td><code>agent-usage add --json</code></td></tr>
+    <tr><td>Add</td><td>UserDefaults only</td><td><code>agent-usage add &lt;name&gt; &lt;dir&gt; --label &lt;text&gt; --json</code></td></tr>
+    <tr><td>Validate a name or folder</td><td>in Swift</td><td>No command. The app submits and shows the CLI's error.</td></tr>
+    <tr><td>Rename, relabel</td><td>none; the id is fixed at creation</td><td><code>agent-usage rename &lt;old&gt; &lt;new&gt; --label &lt;text&gt; --json</code></td></tr>
+    <tr><td>Remove</td><td>UserDefaults only</td><td><code>agent-usage remove &lt;name&gt; --json</code></td></tr>
+    <tr><td>Drag to reorder</td><td>none</td><td><code>agent-usage config order a,b,c --json</code></td></tr>
+    <tr><td>Work days</td><td><code>config --save --work-days N</code> and a flag on every poll</td><td><code>agent-usage config work_days N --json</code></td></tr>
+    <tr><td>Read settings</td><td><code>config --json</code></td><td><code>agent-usage config --json</code></td></tr>
+    <tr><td>Config error banner</td><td>stderr text, exit 2</td><td><code>error.path</code>, <code>error.line</code>, <code>error.key</code></td></tr>
+    <tr><td>About: build</td><td><code>--version</code>, no commit</td><td><code>agent-usage --version --json</code></td></tr>
+    <tr><td>Show in menu bar</td><td>UserDefaults</td><td>UserDefaults; not a CLI concern</td></tr>
+  </table></div>
+</details>

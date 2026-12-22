@@ -1,0 +1,50 @@
+<style>
+#sec-overview { border-top: 0; padding-top: 0; }
+#sec-overview .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--au-space-8); margin: var(--au-space-8) 0; }
+#sec-overview .grid h3 { margin-top: 0; }
+#sec-overview .compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--au-space-6); align-items: start; }
+#sec-overview figure { margin: 0; }
+#sec-overview figcaption { margin-bottom: var(--au-space-2); font-size: var(--au-size-body); font-weight: 600; }
+#sec-overview img { display: block; width: 100%; max-width: 420px; border-radius: var(--au-radius-lg); }
+@media (max-width: 640px) { #sec-overview .compare { grid-template-columns: 1fr; } }
+#sec-overview p { max-width: 68ch; }
+#sec-overview pre { margin: 0; padding: var(--au-space-4); border-radius: var(--au-radius-md); background: var(--au-terminal); color: var(--au-terminal-text); font: var(--au-size-body)/1.6 var(--au-mono); overflow-x: auto; }
+#sec-overview .scroll { overflow-x: auto; }
+</style>
+
+<h1>One app, one list of accounts</h1>
+<p class="key">Accounts move into one config file shared by the app and the CLI. That is what shortens the command in CLAUDE.md, and it lets each account have a single place in the popover and in Settings.</p>
+
+<div class="compare">
+  <figure><figcaption>Today: each account appears up to three times</figcaption><img src="{{image:popover-before}}" alt="Today's popover, with rings, alert banners and a details list"></figure>
+  <figure><figcaption>Proposed: one row per account</figcaption><img src="{{image:popover-after}}" alt="Proposed popover, with a headline and one row for each of three accounts"></figure>
+</div>
+
+<div class="grid">
+  <div>
+    <h3>The whole everyday CLI</h3>
+<pre tabindex="0" role="region" aria-label="Everyday commands">agent-usage            every account
+agent-usage personal   just one</pre>
+  </div>
+  <div>
+    <h3>What goes away</h3>
+    <p>Charm Hyper, the keychain field, four of the seven menu bar modes, the rings and alert banners, and the second copy of the CLI.</p>
+  </div>
+</div>
+
+<h3>Decisions to sign off</h3>
+<div class="scroll"><table>
+  <thead><tr><th>Decision</th><th>My pick</th><th>What it costs</th></tr></thead>
+  <tbody>
+    <tr><td><a href="#gate-budget">Daily budget</a></td><td>Drop the custom value; always 100 divided by work days</td><td>Your CLI uses 15% a day now and would use 20%, which is what the app already shows</td></tr>
+    <tr><td><a href="#gate-output">Default output</a></td><td>Readable text; JSON only with <code>--json</code></td><td>Scripts relying on JSON by default must add the flag</td></tr>
+    <tr><td><a href="#gate-import">Importing accounts</a></td><td>The app does it on first launch</td><td><code>agent-usage personal</code> fails until the new app has opened once</td></tr>
+    <tr><td><a href="#gate-gatekeeper">First launch block</a></td><td>The Homebrew cask clears the quarantine flag on this app</td><td>Skips a macOS safety prompt; paying to notarize is the cleaner route</td></tr>
+    <tr><td><a href="#gate-name">App name on disk</a></td><td><code>Agent Usage.app</code></td><td>A space in the path</td></tr>
+    <tr><td><a href="#gate-order">Row order</a></td><td>Stable, as set in Settings</td><td>The most urgent account is not always on top; the headline names it</td></tr>
+    <tr><td><a href="#gate-cached">Cached readings</a></td><td>Week shown without pace color; today's figure hidden</td><td>A cached account never counts as safe to use</td></tr>
+    <tr><td><a href="#gate-modes">Menu bar modes</a></td><td>Every account, Off pace only, Icons</td><td>No single-number mode</td></tr>
+    <tr><td><a href="#gate-appearance">Appearance setting</a></td><td>Remove it and follow macOS</td><td>No forced light or dark</td></tr>
+    <tr><td><a href="#gate-rule">CLAUDE.md rule</a></td><td>Keep the line that says how to act on a verdict</td><td>One extra line</td></tr>
+  </tbody>
+</table></div>
