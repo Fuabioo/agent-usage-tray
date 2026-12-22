@@ -1,21 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 344" width="760" height="344" fill="none" role="img" aria-label="Menu bar with Claude Code at 17 percent of its week, Codex at 55 and a cached Personal login at 22. The popover below says: keep going on Claude Code, 33 percent left today; Codex is 5 percent over and out by Tuesday at this rate. A terminal running agent-usage codex gives the same answer.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 344" width="760" height="344" fill="none" role="img" aria-label="Menu bar with Claude Code at 33 percent left today, Codex 5 percent over and a stale Personal login. The popover below says: keep going on Claude Code, 33 percent left today; Codex is 5 percent over and out by Tuesday at this rate. A terminal running agent-usage codex gives the same answer.">
   <rect x="1" y="1" width="758" height="342" rx="12" fill="#0D1117" stroke="#30363D"/>
-  <!-- menu bar: week used, with the near-term reading tucked below -->
+  <!-- menu bar: today's headroom -->
   <path d="M1 13A12 12 0 0 1 13 1H747A12 12 0 0 1 759 13V31H1Z" fill="#161B22"/>
   <path d="M1 31H759" stroke="#30363D"/>
   <g font-family="-apple-system, 'Segoe UI', Ubuntu, Helvetica, Arial, sans-serif" font-weight="500">
+  <g transform="translate(26 0)">
   <path transform="translate(500 8) scale(0.1600)" fill="#75DF8F" d="m19.6 66.5 19.7-11 .3-1-.3-.5h-1l-3.3-.2-11.2-.3L14 53l-9.5-.5-2.4-.5L0 49l.2-1.5 2-1.3 2.9.2 6.3.5 9.5.6 6.9.4L38 49.1h1.6l.2-.7-.5-.4-.4-.4L29 41l-10.6-7-5.6-4.1-3-2-1.5-2-.6-4.2 2.7-3 3.7.3.9.2 3.7 2.9 8 6.1L37 36l1.5 1.2.6-.4.1-.3-.7-1.1L33 25l-6-10.4-2.7-4.3-.7-2.6c-.3-1-.4-2-.4-3l3-4.2L28 0l4.2.6L33.8 2l2.6 6 4.1 9.3L47 29.9l2 3.8 1 3.4.3 1h.7v-.5l.5-7.2 1-8.7 1-11.2.3-3.2 1.6-3.8 3-2L61 2.6l2 2.9-.3 1.8-1.1 7.7L59 27.1l-1.5 8.2h.9l1-1.1 4.1-5.4 6.9-8.6 3-3.5L77 13l2.3-1.8h4.3l3.1 4.7-1.4 4.9-4.4 5.6-3.7 4.7-5.3 7.1-3.2 5.7.3.4h.7l12-2.6 6.4-1.1 7.6-1.3 3.5 1.6.4 1.6-1.4 3.4-8.2 2-9.6 2-14.3 3.3-.2.1.2.3 6.4.6 2.8.2h6.8l12.6 1 3.3 2 1.9 2.7-.3 2-5.1 2.6-6.8-1.6-16-3.8-5.4-1.3h-.8v.4l4.6 4.5 8.3 7.5L89 80.1l.5 2.4-1.3 2-1.4-.2-9.2-7-3.6-3-8-6.8h-.5v.7l1.8 2.7 9.8 14.7.5 4.5-.7 1.4-2.6 1-2.7-.6-5.8-8-6-9-4.7-8.2-.5.4-2.9 30.2-1.3 1.5-3 1.2-2.5-2-1.4-3 1.4-6.2 1.6-8 1.3-6.4 1.2-7.9.7-2.6v-.2H49L43 72l-9 12.3-7.2 7.6-1.7.7-3-1.5.3-2.8L24 86l10-12.8 6-7.9 4-4.6-.1-.5h-.3L17.2 77.4l-4.7.6-2-2 .2-3 1-1 8-5.5Z"/>
-  <text x="520" y="16" font-size="12" fill="#75DF8F">17%</text>
-  <text x="545" y="26" font-size="10" fill="#75DF8F" text-anchor="end">6%</text>
+  <text x="520" y="20" font-size="12" fill="#75DF8F">33%</text>
   <path transform="translate(554 8) scale(0.6667)" fill-rule="evenodd" fill="#FF847D" d="M8.086.457a6.105 6.105 0 013.046-.415c1.333.153 2.521.72 3.564 1.7a.117.117 0 00.107.029c1.408-.346 2.762-.224 4.061.366l.063.03.154.076c1.357.703 2.33 1.77 2.918 3.198.278.679.418 1.388.421 2.126a5.655 5.655 0 01-.18 1.631.167.167 0 00.04.155 5.982 5.982 0 011.578 2.891c.385 1.901-.01 3.615-1.183 5.14l-.182.22a6.063 6.063 0 01-2.934 1.851.162.162 0 00-.108.102c-.255.736-.511 1.364-.987 1.992-1.199 1.582-2.962 2.462-4.948 2.451-1.583-.008-2.986-.587-4.21-1.736a.145.145 0 00-.14-.032c-.518.167-1.04.191-1.604.185a5.924 5.924 0 01-2.595-.622 6.058 6.058 0 01-2.146-1.781c-.203-.269-.404-.522-.551-.821a7.74 7.74 0 01-.495-1.283 6.11 6.11 0 01-.017-3.064.166.166 0 00.008-.074.115.115 0 00-.037-.064 5.958 5.958 0 01-1.38-2.202 5.196 5.196 0 01-.333-1.589 6.915 6.915 0 01.188-2.132c.45-1.484 1.309-2.648 2.577-3.493.282-.188.55-.334.802-.438.286-.12.573-.22.861-.304a.129.129 0 00.087-.087A6.016 6.016 0 015.635 2.31C6.315 1.464 7.132.846 8.086.457zm-.804 7.85a.848.848 0 00-1.473.842l1.694 2.965-1.688 2.848a.849.849 0 001.46.864l1.94-3.272a.849.849 0 00.007-.854l-1.94-3.393zm5.446 6.24a.849.849 0 000 1.695h4.848a.849.849 0 000-1.696h-4.848z"><animate attributeName="fill" values="#F8C655;#F8C655;#FF847D;#FF847D;#F8C655" keyTimes="0;0.30;0.36;0.97;1" dur="10s" repeatCount="indefinite"/></path>
-  <text x="574" y="16" font-size="12" fill="#F8C655" opacity="0">42%<animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;0.30;0.36;0.97;1" dur="10s" repeatCount="indefinite"/></text>
-  <text x="574" y="16" font-size="12" fill="#FF847D">55%<animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.30;0.36;0.97;1" dur="10s" repeatCount="indefinite"/></text>
-  <text x="599" y="26" font-size="10" fill="#75DF8F" text-anchor="end" opacity="0">6%<animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;0.30;0.36;0.97;1" dur="10s" repeatCount="indefinite"/></text>
-  <text x="599" y="26" font-size="10" fill="#75DF8F" text-anchor="end">11%<animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.30;0.36;0.97;1" dur="10s" repeatCount="indefinite"/></text>
+  <text x="574" y="20" font-size="12" fill="#F8C655" opacity="0">8%<animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;0.30;0.36;0.97;1" dur="10s" repeatCount="indefinite"/></text>
+  <text x="574" y="20" font-size="12" fill="#FF847D">−5%<animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.30;0.36;0.97;1" dur="10s" repeatCount="indefinite"/></text>
   <g transform="translate(608 8) scale(0.1600)"><circle cx="50" cy="50" r="46" stroke="#AAAEB4" stroke-width="7"/><path transform="translate(21 21) scale(0.58)" fill="#AAAEB4" d="m19.6 66.5 19.7-11 .3-1-.3-.5h-1l-3.3-.2-11.2-.3L14 53l-9.5-.5-2.4-.5L0 49l.2-1.5 2-1.3 2.9.2 6.3.5 9.5.6 6.9.4L38 49.1h1.6l.2-.7-.5-.4-.4-.4L29 41l-10.6-7-5.6-4.1-3-2-1.5-2-.6-4.2 2.7-3 3.7.3.9.2 3.7 2.9 8 6.1L37 36l1.5 1.2.6-.4.1-.3-.7-1.1L33 25l-6-10.4-2.7-4.3-.7-2.6c-.3-1-.4-2-.4-3l3-4.2L28 0l4.2.6L33.8 2l2.6 6 4.1 9.3L47 29.9l2 3.8 1 3.4.3 1h.7v-.5l.5-7.2 1-8.7 1-11.2.3-3.2 1.6-3.8 3-2L61 2.6l2 2.9-.3 1.8-1.1 7.7L59 27.1l-1.5 8.2h.9l1-1.1 4.1-5.4 6.9-8.6 3-3.5L77 13l2.3-1.8h4.3l3.1 4.7-1.4 4.9-4.4 5.6-3.7 4.7-5.3 7.1-3.2 5.7.3.4h.7l12-2.6 6.4-1.1 7.6-1.3 3.5 1.6.4 1.6-1.4 3.4-8.2 2-9.6 2-14.3 3.3-.2.1.2.3 6.4.6 2.8.2h6.8l12.6 1 3.3 2 1.9 2.7-.3 2-5.1 2.6-6.8-1.6-16-3.8-5.4-1.3h-.8v.4l4.6 4.5 8.3 7.5L89 80.1l.5 2.4-1.3 2-1.4-.2-9.2-7-3.6-3-8-6.8h-.5v.7l1.8 2.7 9.8 14.7.5 4.5-.7 1.4-2.6 1-2.7-.6-5.8-8-6-9-4.7-8.2-.5.4-2.9 30.2-1.3 1.5-3 1.2-2.5-2-1.4-3 1.4-6.2 1.6-8 1.3-6.4 1.2-7.9.7-2.6v-.2H49L43 72l-9 12.3-7.2 7.6-1.7.7-3-1.5.3-2.8L24 86l10-12.8 6-7.9 4-4.6-.1-.5h-.3L17.2 77.4l-4.7.6-2-2 .2-3 1-1 8-5.5Z"/></g>
-  <text x="628" y="16" font-size="12" fill="#AAAEB4">22%</text>
-  <text x="653" y="26" font-size="10" fill="#AAAEB4" text-anchor="end">20%</text>
-  <g transform="translate(655 6) scale(0.9)" stroke="#F9FAFC" stroke-width="1.1" stroke-linecap="round"><circle cx="5" cy="5" r="4"/><path d="M5 2.9V5L6.5 5.9"/></g>
+  <g transform="translate(629 11.5) scale(0.9)" stroke="#AAAEB4" stroke-width="1.1" stroke-linecap="round"><circle cx="5" cy="5" r="4"/><path d="M5 2.9V5L6.5 5.9"/></g>
+  </g>
   <text x="744" y="21" font-size="12" fill="#AAAEB4" text-anchor="end">Mon 5:10 pm</text>
   </g>
   <!-- popover -->
@@ -25,8 +22,8 @@
   <g font-family="-apple-system, 'Segoe UI', Ubuntu, Helvetica, Arial, sans-serif">
   <circle cx="424" cy="65" r="4" fill="#75DF8F"/>
   <text x="436" y="70" font-size="15" fill="#F9FAFC" font-weight="600">Keep going on Claude Code</text>
-  <text x="420" y="87" font-size="11" fill="#AAAEB4" opacity="0">Codex is tight. Personal is cached.<animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;0.30;0.36;0.97;1" dur="10s" repeatCount="indefinite"/></text>
-  <text x="420" y="87" font-size="11" fill="#AAAEB4">Codex is over. Personal is cached.<animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.30;0.36;0.97;1" dur="10s" repeatCount="indefinite"/></text>
+  <text x="420" y="87" font-size="11" fill="#AAAEB4" opacity="0">Codex has 8% left today. Personal's reading is 16h old.<animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;0.30;0.36;0.97;1" dur="10s" repeatCount="indefinite"/></text>
+  <text x="420" y="87" font-size="11" fill="#AAAEB4">Codex is 5% over today's pace. Personal's reading is 16h old.<animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.30;0.36;0.97;1" dur="10s" repeatCount="indefinite"/></text>
   <path d="M404 99.5H744" stroke="#2B2F34"/>
   <path transform="translate(420 107) scale(0.1800)" fill="#75DF8F" d="m19.6 66.5 19.7-11 .3-1-.3-.5h-1l-3.3-.2-11.2-.3L14 53l-9.5-.5-2.4-.5L0 49l.2-1.5 2-1.3 2.9.2 6.3.5 9.5.6 6.9.4L38 49.1h1.6l.2-.7-.5-.4-.4-.4L29 41l-10.6-7-5.6-4.1-3-2-1.5-2-.6-4.2 2.7-3 3.7.3.9.2 3.7 2.9 8 6.1L37 36l1.5 1.2.6-.4.1-.3-.7-1.1L33 25l-6-10.4-2.7-4.3-.7-2.6c-.3-1-.4-2-.4-3l3-4.2L28 0l4.2.6L33.8 2l2.6 6 4.1 9.3L47 29.9l2 3.8 1 3.4.3 1h.7v-.5l.5-7.2 1-8.7 1-11.2.3-3.2 1.6-3.8 3-2L61 2.6l2 2.9-.3 1.8-1.1 7.7L59 27.1l-1.5 8.2h.9l1-1.1 4.1-5.4 6.9-8.6 3-3.5L77 13l2.3-1.8h4.3l3.1 4.7-1.4 4.9-4.4 5.6-3.7 4.7-5.3 7.1-3.2 5.7.3.4h.7l12-2.6 6.4-1.1 7.6-1.3 3.5 1.6.4 1.6-1.4 3.4-8.2 2-9.6 2-14.3 3.3-.2.1.2.3 6.4.6 2.8.2h6.8l12.6 1 3.3 2 1.9 2.7-.3 2-5.1 2.6-6.8-1.6-16-3.8-5.4-1.3h-.8v.4l4.6 4.5 8.3 7.5L89 80.1l.5 2.4-1.3 2-1.4-.2-9.2-7-3.6-3-8-6.8h-.5v.7l1.8 2.7 9.8 14.7.5 4.5-.7 1.4-2.6 1-2.7-.6-5.8-8-6-9-4.7-8.2-.5.4-2.9 30.2-1.3 1.5-3 1.2-2.5-2-1.4-3 1.4-6.2 1.6-8 1.3-6.4 1.2-7.9.7-2.6v-.2H49L43 72l-9 12.3-7.2 7.6-1.7.7-3-1.5.3-2.8L24 86l10-12.8 6-7.9 4-4.6-.1-.5h-.3L17.2 77.4l-4.7.6-2-2 .2-3 1-1 8-5.5Z"/>
   <text x="446" y="121" font-size="13" fill="#F9FAFC" font-weight="600">Claude Code</text>
@@ -36,7 +33,6 @@
   <path d="M517.5 131V137" stroke="#171A1D"/>
   <path d="M589.0 131V137" stroke="#171A1D"/>
   <path d="M660.5 131V137" stroke="#171A1D"/>
-  <rect x="588.0" y="128" width="2" height="12" rx="1" fill="#F9FAFC"/>
   <text x="446" y="152" font-size="11" fill="#AAAEB4">week 17% &#183; last 5h 6%</text>
   <text x="732" y="152" font-size="11" fill="#AAAEB4" text-anchor="end">resets Thu &#183; 3d 2h</text>
   <path d="M404 162.5H744" stroke="#2B2F34"/>
@@ -49,7 +45,6 @@
   <path d="M517.5 194V200" stroke="#171A1D"/>
   <path d="M589.0 194V200" stroke="#171A1D"/>
   <path d="M660.5 194V200" stroke="#171A1D"/>
-  <rect x="588.0" y="191" width="2" height="12" rx="1" fill="#F9FAFC"/>
   <text x="446" y="215" font-size="11" fill="#AAAEB4" opacity="0">week 42% &#183; last 5h 6%<animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;0.30;0.36;0.97;1" dur="10s" repeatCount="indefinite"/></text>
   <text x="446" y="215" font-size="11" fill="#AAAEB4">week 55% &#183; last 5h 11%<animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.30;0.36;0.97;1" dur="10s" repeatCount="indefinite"/></text>
   <text x="732" y="215" font-size="11" fill="#AAAEB4" text-anchor="end">resets Sat &#183; 4d 18h</text>
@@ -58,16 +53,16 @@
   <path d="M404 246.5H744" stroke="#2B2F34"/>
   <g transform="translate(420 254) scale(0.1800)"><circle cx="50" cy="50" r="46" stroke="#AAAEB4" stroke-width="7"/><path transform="translate(21 21) scale(0.58)" fill="#AAAEB4" d="m19.6 66.5 19.7-11 .3-1-.3-.5h-1l-3.3-.2-11.2-.3L14 53l-9.5-.5-2.4-.5L0 49l.2-1.5 2-1.3 2.9.2 6.3.5 9.5.6 6.9.4L38 49.1h1.6l.2-.7-.5-.4-.4-.4L29 41l-10.6-7-5.6-4.1-3-2-1.5-2-.6-4.2 2.7-3 3.7.3.9.2 3.7 2.9 8 6.1L37 36l1.5 1.2.6-.4.1-.3-.7-1.1L33 25l-6-10.4-2.7-4.3-.7-2.6c-.3-1-.4-2-.4-3l3-4.2L28 0l4.2.6L33.8 2l2.6 6 4.1 9.3L47 29.9l2 3.8 1 3.4.3 1h.7v-.5l.5-7.2 1-8.7 1-11.2.3-3.2 1.6-3.8 3-2L61 2.6l2 2.9-.3 1.8-1.1 7.7L59 27.1l-1.5 8.2h.9l1-1.1 4.1-5.4 6.9-8.6 3-3.5L77 13l2.3-1.8h4.3l3.1 4.7-1.4 4.9-4.4 5.6-3.7 4.7-5.3 7.1-3.2 5.7.3.4h.7l12-2.6 6.4-1.1 7.6-1.3 3.5 1.6.4 1.6-1.4 3.4-8.2 2-9.6 2-14.3 3.3-.2.1.2.3 6.4.6 2.8.2h6.8l12.6 1 3.3 2 1.9 2.7-.3 2-5.1 2.6-6.8-1.6-16-3.8-5.4-1.3h-.8v.4l4.6 4.5 8.3 7.5L89 80.1l.5 2.4-1.3 2-1.4-.2-9.2-7-3.6-3-8-6.8h-.5v.7l1.8 2.7 9.8 14.7.5 4.5-.7 1.4-2.6 1-2.7-.6-5.8-8-6-9-4.7-8.2-.5.4-2.9 30.2-1.3 1.5-3 1.2-2.5-2-1.4-3 1.4-6.2 1.6-8 1.3-6.4 1.2-7.9.7-2.6v-.2H49L43 72l-9 12.3-7.2 7.6-1.7.7-3-1.5.3-2.8L24 86l10-12.8 6-7.9 4-4.6-.1-.5h-.3L17.2 77.4l-4.7.6-2-2 .2-3 1-1 8-5.5Z"/></g>
   <text x="446" y="268" font-size="13" fill="#F9FAFC" font-weight="600">Personal</text>
-  <text x="732" y="268" font-size="15" fill="#AAAEB4" text-anchor="end" font-weight="700">Cached</text>
+  <text x="732" y="268" font-size="15" fill="#AAAEB4" text-anchor="end" font-weight="700">Stale<tspan font-size="13" font-weight="600"> &#183; 16h old</tspan></text>
   <rect x="446" y="278" width="286" height="6" rx="3" fill="#35383B"/>
-  <rect x="446" y="278" width="62.9" height="6" rx="3" fill="#AAAEB4"></rect>
+  <rect x="446" y="278" width="62.9" height="6" rx="3" fill="#AAAEB4" opacity="0.35"></rect>
   <path d="M517.5 278V284" stroke="#171A1D"/>
   <path d="M589.0 278V284" stroke="#171A1D"/>
   <path d="M660.5 278V284" stroke="#171A1D"/>
-  <text x="446" y="299" font-size="11" fill="#AAAEB4">week 22% &#183; session 20%</text>
+  <text x="446" y="299" font-size="11" fill="#AAAEB4">week 22% &#183; 5h limit 20%</text>
   <text x="732" y="299" font-size="11" fill="#AAAEB4" text-anchor="end">resets Fri &#183; 3d 17h</text>
   <g transform="translate(447 309) scale(1)" stroke="#AAAEB4" stroke-width="1.1" stroke-linecap="round"><circle cx="5" cy="5" r="4"/><path d="M5 2.9V5L6.5 5.9"/></g>
-  <text x="464" y="318" font-size="11" fill="#AAAEB4">Read 1:15 am. Could not refresh.</text>
+  <text x="464" y="318" font-size="11" fill="#AAAEB4">Could not refresh</text>
   </g>
   <!-- terminal: the same answer from the command line -->
   <rect x="16" y="98" width="372" height="178" rx="10" fill="#0E0F13" stroke="#30363D"/>

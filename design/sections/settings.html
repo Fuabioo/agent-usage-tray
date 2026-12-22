@@ -85,6 +85,13 @@
 #sec-settings .legend b { width: 32px; text-align: right; font-weight: 500; font-size: calc(var(--au-size-caption) + 1px); color: var(--au-text); font-variant-numeric: tabular-nums; }
 #sec-settings .legend b svg { width: 12px; height: 12px; vertical-align: -2px; }
 #sec-settings .legend p { grid-column: 1 / -1; margin: 2px 0 0; padding-top: var(--au-space-2); border-top: 1px solid var(--au-stroke-subtle); }
+#sec-settings .legend .colors { display: flex; gap: var(--au-space-3); }
+#sec-settings .legend .colors span { display: inline-flex; align-items: center; gap: 5px; }
+#sec-settings .legend .colors i { width: 7px; height: 7px; border-radius: var(--au-radius-pill); background: var(--pace); }
+#sec-settings .legend [data-pace="surplus"] { --pace: var(--au-surplus); }
+#sec-settings .legend [data-pace="green"] { --pace: var(--au-green); }
+#sec-settings .legend [data-pace="yellow"] { --pace: var(--au-yellow); }
+#sec-settings .legend [data-pace="red"] { --pace: var(--au-red); }
 #sec-settings [data-pace="surplus"] { --pace: var(--au-surplus); }
 #sec-settings [data-pace="green"] { --pace: var(--au-green); }
 #sec-settings [data-pace="yellow"] { --pace: var(--au-yellow); }
@@ -127,9 +134,12 @@
 #sec-settings .found input { margin: 0; accent-color: var(--au-accent); }
 #sec-settings .found span { flex: 1; min-width: 0; display: grid; line-height: 1.25; }
 #sec-settings .found code, #sec-settings .found em { color: var(--au-text-2); font-size: var(--au-size-caption); font-style: normal; }
-#sec-settings .banner { display: flex; gap: var(--au-space-2); align-items: flex-start; padding: var(--au-space-3); border: 1px solid var(--au-text); border-radius: var(--au-radius-md); background: var(--au-surface); }
+#sec-settings .banner { display: flex; gap: var(--au-space-2); align-items: center; padding: var(--au-space-2) var(--au-space-3); border: 1px solid var(--au-text); border-radius: var(--au-radius-md); background: var(--au-surface); }
 #sec-settings .banner svg { margin-top: 1px; }
 #sec-settings .banner p { margin: 0; }
+#sec-settings .banner > div:first-of-type { flex: 1; }
+#sec-settings .banner .foot { display: flex; gap: var(--au-space-2); flex: none; }
+#sec-settings .banner > svg { align-self: flex-start; margin-top: 3px; }
 #sec-settings .locked { opacity: 0.45; pointer-events: none; }
 #sec-settings .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--au-space-3); width: 100%; max-width: 380px; }
 #sec-settings .cmd { display: flex; align-items: center; gap: var(--au-space-2); margin-top: var(--au-space-2); padding: var(--au-space-1) var(--au-space-1) var(--au-space-1) var(--au-space-2); border-radius: var(--au-radius-sm); background: var(--au-terminal); color: var(--au-terminal-text); }
@@ -152,6 +162,7 @@
   <symbol id="sset-accounts" viewBox="0 0 16 16"><circle cx="8" cy="5.5" r="2.6"/><path d="M2.8 13.6c.3-2.6 2.4-4 5.2-4s4.9 1.4 5.2 4"/></symbol>
   <symbol id="sset-clock" viewBox="0 0 12 12"><g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="6" cy="6" r="4.6"/><path d="M6 3.6V6l1.6 1"/></g></symbol>
   <symbol id="sset-menubar" viewBox="0 0 16 16"><rect x="1.5" y="3" width="13" height="10" rx="2"/><path d="M1.5 6.2h13M9 4.6h3.5"/></symbol>
+  <symbol id="sset-info" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-linecap="round"><circle cx="8" cy="8" r="6.2" stroke-width="1.4"/><path d="M8 7.3v3.7M8 4.9v.1" stroke-width="1.6"/></g></symbol>
   <symbol id="sset-warn" viewBox="0 0 16 16"><path d="M8 2.2 14.6 13.6H1.4ZM8 6.6v3.2M8 11.6v.1"/></symbol>
   <symbol id="sset-ok" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2"/><path d="m5.2 8.2 2 2 3.6-4.2"/></symbol>
   <symbol id="sset-wait" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.2 1.6"/></symbol>
@@ -229,15 +240,15 @@
     <p class="cap mb-pick">Show in the menu bar</p>
     <fieldset class="modes">
       <label class="mode box"><input type="radio" value="all" checked><span class="thumb" data-thumb="all"></span><b>Every account</b><small>An icon and the percent left today, for each account.</small></label>
-      <label class="mode box"><input type="radio" value="off-pace"><span class="thumb" data-thumb="off-pace"></span><b>Off pace only</b><small>Every icon. A number only when an account is running low.</small></label>
+      <label class="mode box"><input type="radio" value="off-pace"><span class="thumb" data-thumb="off-pace"></span><b>Off pace only</b><small>Every icon. A number only for accounts low on today's pace, or over it.</small></label>
       <label class="mode box"><input type="radio" value="icons"><span class="thumb" data-thumb="icons"></span><b>Icons only</b><small>Colored icons without numbers. Takes the least room.</small></label>
     </fieldset>
     <div class="legend box">
-      <span><b>58%</b>Left today</span>
-      <span><b><svg class="i" aria-hidden="true"><use href="#sset-wait"/></svg></b>Stale: it could not refresh</span>
+      <span><b>33%</b>Left today, in % of the week</span>
+      <span><b><svg class="i" aria-hidden="true"><use href="#sset-wait"/></svg></b>Stale: could not refresh</span>
       <span><b>&minus;5%</b>Over today's pace</span>
       <span><b>&ndash;</b>Signed out, or no reading</span>
-      <p>Color shows pace. Accounts keep the order of the Accounts pane.</p>
+      <p class="colors"><span><i data-pace="surplus"></i>Ahead</span><span><i data-pace="green"></i>On pace</span><span><i data-pace="yellow"></i>Low</span><span><i data-pace="red"></i>Nearly out, or over</span></p>
     </div>
   </div>
 
@@ -278,7 +289,7 @@
   </figure>
   <figure>
     <div class="stage" data-theme="light" data-win="menubar"></div>
-    <figcaption><b>Menu bar, light.</b> A strip of menu bar previews the chosen mode. The three modes are equal picture cards, drawn with the real readings: one number per account, the percent left today. The key below says what each mark means.</figcaption>
+    <figcaption><b>Menu bar, light.</b> A strip of menu bar previews the chosen mode. The three modes are equal picture cards, drawn with the real readings: one number per account, the percent left today. The key below uses numbers the preview shows, says the number is a percent of the week, and names the four colors.</figcaption>
   </figure>
   <figure>
     <div class="stage" data-theme="light" data-win="general"></div>
@@ -360,14 +371,20 @@
       <span class="lbl">Status</span>
       <div class="line"><p class="status"><svg class="i" aria-hidden="true"><use href="#sset-warn"/></svg><span><b>Signed out</b><br>Run this, then retry:</span><button type="button" class="btn small">Retry</button></p></div>
     </div><div class="cmd" style="margin-top:0"><code>CLAUDE_CONFIG_DIR=~/.claude-personal claude auth login</code><button type="button" class="btn">Copy</button></div></div></div></div>
-    <figcaption><b>Signed out.</b> The row gets the warning mark and shows no numbers anywhere until it signs in again. The fix is one copied command for that folder, then Retry, which reads that account alone. Retry also shows on a stale or failed reading, and not during a rate limit.</figcaption>
+    <figcaption><b>Signed out.</b> The row gets the warning mark and shows no numbers anywhere until it signs in again. The fix is one copied command for that folder, then Retry, which reads that account alone. Retry also shows on a stale or failed reading, with the same words as the popover: “Could not refresh”. It does not show while the usage check is paused after too many requests; the status then gives the next try.</figcaption>
   </figure>
   <figure>
     <div class="stage boxed"><div class="stack">
-      <div class="banner"><svg class="i" aria-hidden="true"><use href="#sset-warn"/></svg><div><p><b>The config file cannot be read</b></p><p class="cap">Line 12: unknown key "colour". Nothing was changed. Settings are locked until the file is fixed.</p><div class="foot" style="display:flex; gap: var(--au-space-2); margin-top: var(--au-space-2)"><button type="button" class="btn">Open file</button><button type="button" class="btn">Refresh</button></div></div></div>
+      <div class="banner"><svg class="i" aria-hidden="true"><use href="#sset-warn"/></svg><div><p><b>The settings file cannot be read</b></p><p class="cap">Line 12: unknown key "colour". Nothing was changed. Settings are locked until the file is fixed.</p></div><div class="foot"><button type="button" class="btn">Open file</button><button type="button" class="btn">Retry</button></div></div>
       <div class="box locked" aria-hidden="true"><ul class="acc-list"><li class="acc-row"><svg class="i grip"><use href="#sset-grip"/></svg><svg class="g"><use href="#sset-claude"/></svg><span class="acc-name">Claude Code</span></li></ul></div>
     </div></div>
-    <figcaption><b>Config file unreadable.</b> A banner above every pane. The app never overwrites a file it could not parse, so all controls lock.</figcaption>
+    <figcaption><b>Settings file unreadable.</b> A compact banner above every pane, its buttons on the right; Retry reads the file again. The app never overwrites a file it could not parse, so all controls lock.</figcaption>
+  </figure>
+  <figure>
+    <div class="stage boxed"><div class="stack">
+      <div class="banner"><svg class="i" aria-hidden="true"><use href="#sset-info"/></svg><div><p><b>Work was not imported</b></p><p class="cap">It uses a login this version cannot read. Sign in again from ~/.claude-work, then add it in Accounts.</p></div><div class="foot"><button type="button" class="btn">Dismiss</button></div></div>
+    </div></div>
+    <figcaption><b>Notice.</b> Titled by what happened, then the reason and what to do, in plain words. Several notices share one banner: the first is the title, “and 1 more”, the rest follow a line each. The pane below keeps its margins and scrolls if the banner leaves too little room.</figcaption>
   </figure>
   <figure>
     <div class="stage boxed"><div class="sheet">
@@ -394,7 +411,7 @@
     <tr><td>Menu bar shows, seven radio rows</td><td>Keep, fewer</td><td>Three picture cards with a live preview, in the Menu bar pane.</td></tr>
     <tr><td>Selected agent chooser</td><td>Delete</td><td>Every account plus "Show this account" switched off on the others does the same.</td></tr>
     <tr><td>Appearance: System, Light, Dark</td><td>Delete</td><td>The app follows macOS. See the choice below.</td></tr>
-    <tr><td>Work days</td><td>Keep</td><td>General pane. Moves to the config file so the CLI computes the same pace.</td></tr>
+    <tr><td>Work days</td><td>Keep</td><td>General pane. Moves to the settings file so the CLI computes the same pace.</td></tr>
     <tr><td>Agents on/off list</td><td>Keep, merged</td><td>Now "Show this account" on each account. The popover and the CLI always show every tracked account.</td></tr>
     <tr><td>"via Anthropic OAuth usage API" caption</td><td>Delete</td><td>Not a setting. The login folder says where numbers come from.</td></tr>
     <tr><td>Account label</td><td>Keep</td><td>Name, plus a new Short name for the CLI.</td></tr>
@@ -428,7 +445,7 @@
   <li><b>Health:</b> <code>accounts[].health</code> in the JSON output drives the row mark and the Login line.</li>
   <li><b>Cache and history are keyed by agent plus folder,</b> so a rename keeps them and can never attach numbers to another account.</li>
   <li><b>Config errors</b> carry <code>error.path</code>, <code>error.line</code> and <code>error.key</code> for the banner.</li>
-  <li><b>Import:</b> an old <code>claude-personal</code> becomes <code>personal</code>. An account with a custom keychain override is not imported; Settings names the account, both services and the reason.</li>
+  <li><b>Import:</b> an old <code>claude-personal</code> becomes <code>personal</code>. An account with a custom keychain override is not imported; Settings names the account and says, in plain words, that it uses a login this version cannot read and how to add it again.</li>
 </ul>
 </details>
 
@@ -442,11 +459,11 @@
   const TITLE = { general: "General", accounts: "Accounts", menubar: "Menu bar" };
   const HEALTH = {
     live: ["ok", "Signed in", "Read 5:10 pm."],
-    stale: ["wait", "Stale \u00b7 16h old", "The last refresh failed."],
+    stale: ["wait", "Stale \u00b7 16h old", "Could not refresh."],
     fresh: ["wait", "Reading\u2026", ""],
   };
   const seed = () => [
-    { name: "claude", label: "Claude Code", agent: "claude", glyph: "claude", dir: "~/.claude", left: 58, pace: "green", health: "live", inBar: true },
+    { name: "claude", label: "Claude Code", agent: "claude", glyph: "claude", dir: "~/.claude", left: 33, pace: "green", health: "live", inBar: true },
     { name: "codex", label: "Codex", agent: "codex", glyph: "codex", dir: "~/.codex", left: -5, pace: "red", health: "live", inBar: true },
     { name: "personal", label: "Personal", agent: "claude", glyph: "claude-alt", dir: "~/.claude-personal", left: 22, pace: "none", health: "stale", inBar: true },
   ];

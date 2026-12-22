@@ -20,7 +20,7 @@ enum MenuBarMode: String, CaseIterable, Identifiable {
     var detail: String {
         switch self {
         case .all: return "An icon and the percent left today, for each account."
-        case .offPace: return "Every icon. A number only when an account is running low."
+        case .offPace: return "Every icon. A number only for accounts low on today's pace, or over it."
         case .icons: return "Colored icons without numbers. Takes the least room."
         }
     }
@@ -34,6 +34,50 @@ enum MenuBarMode: String, CaseIterable, Identifiable {
         case "perAgentPercent", "perAgentBoth", "selectedAgent": self = .all
         default: self = stored.flatMap(MenuBarMode.init(rawValue:)) ?? .all
         }
+    }
+}
+
+/// One thing Settings has to tell the owner: what happened, then why. It is stored as one string,
+/// the two parts on separate lines.
+struct Notice: Equatable {
+    var title: String
+    var detail: String?
+
+    /// A long text without a title of its own, such as a note the CLI printed, becomes the detail.
+    init(stored: String) {
+        let lines = stored.split(separator: "\n", maxSplits: 1).map(String.init)
+        if lines.count == 2 {
+            title = lines[0]
+            detail = lines[1]
+        } else if stored.count <= 60 {
+            title = stored.hasSuffix(".") ? String(stored.dropLast()) : stored
+        } else {
+            title = "A note from agent-usage"
+            detail = stored
+        }
+    }
+
+    static func text(_ title: String, because detail: String) -> String { "\(title)\n\(detail)" }
+}
+
+/// What the legend of the Menu bar pane says. Its two example numbers are taken from the preview
+/// above it when it shows any, so the legend points at something on screen.
+struct MenuBarLegend: Equatable {
+    var left = "33%"
+    var over = "\u{2212}5%"
+
+    static let leftMeaning = "Left today, in % of the week"
+    static let overMeaning = "Over today's pace"
+    static let staleMeaning = "Stale: could not refresh"
+    static let missingMeaning = "Signed out, or no reading"
+    static let colors: [(pace: PaceColor, meaning: String)] = [
+        (.surplus, "Ahead"), (.green, "On pace"), (.yellow, "Low"), (.red, "Nearly out, or over"),
+    ]
+
+    init(_ content: MenuBarContent) {
+        let numbers = content.accounts.compactMap(\.number?.text)
+        if let shown = numbers.first(where: { !$0.hasPrefix("\u{2212}") && $0 != "0%" }) { left = shown }
+        if let shown = numbers.first(where: { $0.hasPrefix("\u{2212}") }) { over = shown }
     }
 }
 

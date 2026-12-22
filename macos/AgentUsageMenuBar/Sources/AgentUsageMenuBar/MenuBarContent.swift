@@ -141,9 +141,9 @@ enum MenuBarRenderer {
         NSAttributedString(string: string, attributes: [.foregroundColor: color, .font: font])
     }
 
-    /// The mark that says "this is an old reading": a small clock in the text color.
+    /// The mark that says "this is an old reading": a small clock, as muted as the glyph beside it.
     private static func drawClock(at origin: NSPoint) {
-        Theme.text.setStroke()
+        Theme.pace(nil).setStroke()
         let circle = NSBezierPath(ovalIn: NSRect(x: origin.x + 1, y: origin.y + 1, width: 8, height: 8))
         circle.lineWidth = 1.1
         circle.stroke()

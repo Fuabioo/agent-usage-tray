@@ -8,7 +8,7 @@
 
 <img alt="agent-usage-tray — every coding agent's usage budget, at a glance" src="docs/assets/hero.svg" width="100%" />
 
-<img alt="Menu bar with the week used by three accounts. The popover says: keep going on Claude Code, 33% left today; Codex is 5% over and out by Tuesday at this rate; Personal is cached. A terminal running agent-usage codex gives the same answer." src="docs/assets/dashboard.svg" width="720" />
+<img alt="Menu bar with what three accounts have left today. The popover says: keep going on Claude Code, 33% left today; Codex is 5% over and out by Tuesday at this rate; Personal is stale. A terminal running agent-usage codex gives the same answer." src="docs/assets/dashboard.svg" width="720" />
 
 <img alt="rust 2021 · version v0.2.0 · agents 2 built-in · frontend menu bar · contract one json · license MIT" src="docs/assets/badges.svg" />
 
@@ -187,17 +187,17 @@ refused command prints `{"error": {"kind", "message", …}}` on stdout and exits
 
 ## 🍎 Menu bar app
 
-- **Menu bar**: each account's week used, with the near-term reading tucked below. Color is pace, and a
-  small clock marks a cached account. Three modes: *Every account*, *Off pace only* (numbers only on
-  yellow or red) and *Icons*.
+- **Menu bar**: what each account has left today, the same number as in the popover; `−5%` means over
+  today's pace. Color is pace, and a small clock marks a stale account. Three modes: *Every account*,
+  *Off pace only* (numbers only on accounts low on pace or over it) and *Icons only*.
 - **Popover**: one headline, such as "Keep going on Claude Code", then a row per account with today's
-  headroom, the week as a bar with today's pace line, and the reset. Click a row for its details.
+  headroom, the week as a bar split into work days, and the reset. Click a row for its details.
 - **Settings**: *General* (work days, start at login, command line link), *Accounts* (add, rename, reorder,
   stop tracking, show in the menu bar) and *Menu bar* (the mode, with a preview).
 
 <table>
 <tr>
-  <td width="34%"><img alt="Popover with Claude Code opened: 33% left today, day 3 of 4" src="docs/images/popover.webp" /></td>
+  <td width="34%"><img alt="Popover with Codex opened: 5% over today, out by Tuesday at this rate" src="docs/images/popover.webp" /></td>
   <td width="33%"><img alt="Accounts pane: three logins, with Personal selected" src="docs/images/settings-accounts.webp" /></td>
   <td width="33%"><img alt="Menu bar pane: a preview above the three modes" src="docs/images/settings-menu-bar.webp" /></td>
 </tr>
@@ -227,7 +227,7 @@ the last 5 hours, sampled from past readings: yellow at half a day's budget, red
 **The burn rate** is measured over the last 24 hours. It needs about 2 hours of readings and the 5-hour one
 about 30 minutes, so both are absent at first.
 
-**When a source does not answer**, the last reading is shown as `cached`, never as live. After a rate limit
+**When a source does not answer**, the last reading is shown as `cached` (*Stale* in the app), never as live. After a rate limit
 the source is left alone for 5 minutes, doubling up to an hour
 ([ADR-003](docs/ADR/003-caching-and-resilience.md)).
 

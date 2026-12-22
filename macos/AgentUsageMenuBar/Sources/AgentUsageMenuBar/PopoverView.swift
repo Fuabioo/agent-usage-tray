@@ -37,7 +37,7 @@ struct PopoverView: View {
             if store.blockingError != nil {
                 callToAction(
                     store.blockingError?.kind == .config
-                        ? "No numbers are shown until the file is fixed." : "No numbers can be read.",
+                        ? "No numbers are shown until the settings file is fixed." : "No numbers can be read.",
                     button: "Open Settings", destination: .general)
             } else if rows.isEmpty, store.config != nil {
                 callToAction("Add a Claude Code or Codex login to see its pace here.",
@@ -57,16 +57,23 @@ struct PopoverView: View {
     }
 
     private func list(_ rows: [AccountRow]) -> some View {
-        VStack(spacing: 0) {
+        let failureIsShared = Headline.sharedFailure(rows) != nil
+        return VStack(spacing: 0) {
             ForEach(rows) { row in
                 AccountRowView(
                     row: row, budget: store.budget(for: row.id), now: store.now,
-                    isPolling: store.isPolling, isOpen: isOpen(row, among: rows),
+                    isPolling: store.isPolling, failureIsShared: failureIsShared, isOpen: isOpen(row, among: rows),
                     onToggle: { opened = isOpen(row, among: rows) ? Opened.none : .row(row.id) },
-                    onRefresh: { store.refresh(row.account) },
+                    onRetry: { retry(row) },
                     onFix: { onOpenSettings(.accounts(row.id)) })
             }
         }
+    }
+
+    /// One account is asked alone. One without a reading may owe that to the whole poll, so then
+    /// every account is read again.
+    private func retry(_ row: AccountRow) {
+        if case .failed = row.state { store.refresh(fresh: true) } else { store.refresh(row.account) }
     }
 
     /// One row is open at a time. A lone account opens by itself, since there is room to spare.
@@ -164,9 +171,10 @@ private struct AccountRowView: View {
     let budget: (days: Int, perDay: Double)
     let now: Date
     let isPolling: Bool
+    let failureIsShared: Bool
     let isOpen: Bool
     let onToggle: () -> Void
-    let onRefresh: () -> Void
+    let onRetry: () -> Void
     let onFix: () -> Void
 
     @State private var hovering = false
@@ -188,7 +196,7 @@ private struct AccountRowView: View {
             } else {
                 summary
             }
-            if let note = RowNote(row, isPolling: isPolling) {
+            if let note = RowNote(row, isPolling: isPolling, failureIsShared: failureIsShared) {
                 noteLine(note)
             }
             if isOpen, row.numbers != nil {
@@ -265,11 +273,11 @@ private struct AccountRowView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             switch note.action {
-            case .refresh:
-                Button("Refresh", action: onRefresh)
+            case .retry:
+                Button("Retry", action: onRetry)
                     .buttonStyle(MiniButtonStyle())
-                    .disabled(row.isRefreshing)
-                    .accessibilityLabel("Refresh \(row.label)")
+                    .disabled(row.isRefreshing || isPolling)
+                    .accessibilityLabel("Retry \(row.label)")
             case .fixInSettings:
                 Button("Fix in Settings", action: onFix).buttonStyle(MiniButtonStyle())
             case nil:

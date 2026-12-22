@@ -6,6 +6,8 @@ import Testing
 /// The popover as the owner meets it: hanging from a menu bar item, animated, opened again and again,
 /// with a poll changing the rows while it is open.
 @MainActor @Suite(.serialized) struct RealPopoverTests {
+    init() { prepareForDrawing() }
+
     @Test func contentFillsThePopoverEveryTime() async throws {
         let cli = Sample.normal()
         let store = try await loadedStore(cli)
@@ -42,7 +44,6 @@ import Testing
     @Test(.enabled(if: ProcessInfo.processInfo.environment["AGENT_USAGE_SNAPSHOTS"] != nil),
           arguments: [NSAppearance.Name.aqua, .darkAqua])
     func onScreen(_ name: NSAppearance.Name) async throws {
-        _ = SnapshotTests()
         let suffix = name == .aqua ? "light" : "dark"
         let store = try await loadedStore(Sample.normal())
         let item = NSStatusBar.system.statusItem(withLength: 40)

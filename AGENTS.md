@@ -153,7 +153,7 @@ does not clear it.
 - `UsageStore` polls every 5 minutes and on wake. A poll counts only if the account list is the same before
   and after it. It decides which numbers may appear under which name; views do not.
 - **The app does not compute verdicts or pace.** It may only lower its trust: a reading older than 15 minutes
-  is shown as cached.
+  is shown as stale. "Stale" is the app's word for the CLI's `cached`.
 - App-only preferences are in `UserDefaults`: menu bar mode (`all`, `off-pace`, `icons`), accounts hidden
   from the bar, notices. The bundle id `dev.fuabioo.AgentUsageMenuBar` keys them; do not change it.
 - `LegacyImport` moves accounts, work days and visibility from the 0.1 preferences, once, through the CLI.
@@ -163,9 +163,9 @@ does not clear it.
 
 ### Menu bar drawing
 
-- The item is one bitmap in the 22 pt band the system gives every item, also on a notched display. The week
-  is 12 pt with the near-term reading at 10 pt tucked under it. Digits and `%` have no descenders, which is
-  what lets the two lines fit.
+- The item is one bitmap in the 22 pt band the system gives every item, also on a notched display.
+- Each account has one number at 12 pt, the same as in its popover row: percent of the week left today, or
+  `−5%` when over pace. A stale account has a clock instead, because an old reading has no figure for today.
 - **Setting the button's image fires its `effectiveAppearance` observation again.** Redraw only when the
   content or the button's own appearance changed (`StatusItemController.drawn`). Redrawing on every event is
   a loop that pegs a core.

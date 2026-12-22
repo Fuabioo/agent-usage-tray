@@ -293,11 +293,12 @@ struct AccountDetail: View {
         case .live:
             return StatusLine(symbol: "checkmark.circle", title: Text("Signed in"), detail: read.map { Text($0) })
         case .cached(let reading):
-            let age = reading.readAt.map { " · \(Self.age(of: $0, now: store.now)) old" } ?? ""
+            let age = reading.readAt.flatMap { Format.age(of: $0, now: store.now) }.map { " · \($0) old" } ?? ""
             let retry = reading.problem?.retryAt.map { " Next try \(Format.clock($0))." } ?? ""
             return StatusLine(symbol: "clock", title: Text("Stale" + age),
                               detail: Text(reading.isRateLimited
-                                  ? "Too many requests." + retry : "The last refresh failed."))
+                                  ? "The usage check is paused after too many requests." + retry
+                                  : "Could not refresh."))
         case .loading:
             return StatusLine(symbol: "clock", title: Text("Reading…"), detail: nil)
         case .signedOut(let reading):
@@ -308,14 +309,6 @@ struct AccountDetail: View {
             return StatusLine(symbol: "exclamationmark.triangle", title: Text("No reading"),
                               detail: Text(message))
         }
-    }
-
-    /// "5 min", "16h", "3d": how long ago a reading was taken.
-    static func age(of date: Date, now: Date) -> String {
-        let minutes = max(0, Int(now.timeIntervalSince(date) / 60))
-        if minutes < 60 { return "\(max(minutes, 1)) min" }
-        if minutes < 48 * 60 { return "\(minutes / 60)h" }
-        return "\(minutes / (24 * 60))d"
     }
 
     /// Asking again helps once the cause may be gone: after signing in, or after a failure. During
@@ -607,7 +600,7 @@ struct AddAccountSheet: View {
         panel.canChooseFiles = false
         panel.showsHiddenFiles = true
         panel.directoryURL = FileManager.default.homeDirectoryForCurrentUser
-        panel.message = "Choose the config folder of a Claude Code or Codex login."
+        panel.message = "Choose the folder of a Claude Code or Codex login."
         panel.prompt = "Choose"
         guard panel.runModal() == .OK, let url = panel.url else { return }
         let picked = Candidate(folder: url.path)

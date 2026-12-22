@@ -66,17 +66,18 @@ struct LegacyImport {
         for account in accounts where !handled.contains(account.id) {
             if config.accounts.contains(where: { $0.id == account.key }) {
                 // Already tracked, whatever it is called.
-            } else if let service = account.foreignService {
-                outcome.notices.append(
-                    "\(account.label) was not imported. It reads the Keychain service \"\(service)\", but "
-                        + "\(account.configDir) belongs to "
-                        + "\"\(AccountIdentity.keychainService(claudeFolder: account.configDir))\", "
-                        + "so its numbers could be another login's.")
+            } else if account.foreignService != nil {
+                // The old app let an account read a login stored for another folder. This version
+                // only reads the login of the account's own folder.
+                outcome.notices.append(Notice.text(
+                    "\(account.label) was not imported",
+                    because: "It uses a login this version cannot read. Sign in again from "
+                        + "\(account.configDir), then add it in Accounts."))
             } else {
                 do {
                     try add(account, config: config)
                 } catch let error as CLIError where error.kind == .refused {
-                    let notice = "\(account.label) could not be imported: \(error.message)"
+                    let notice = Notice.text("\(account.label) could not be imported", because: error.message)
                     if isFinal(error, for: account) {
                         outcome.notices.append(notice)
                         tickOff(account, in: &handled)
@@ -87,7 +88,9 @@ struct LegacyImport {
                 }
                 config = try cli.config()
                 guard config.accounts.contains(where: { $0.id == account.key }) else {
-                    refusals.append("\(account.label) could not be imported: agent-usage does not list it.")
+                    refusals.append(Notice.text(
+                        "\(account.label) could not be imported",
+                        because: "It was added, but it is not in the list of accounts."))
                     continue
                 }
                 added.insert(account.key)

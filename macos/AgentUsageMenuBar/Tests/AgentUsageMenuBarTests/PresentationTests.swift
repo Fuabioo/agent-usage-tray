@@ -37,7 +37,7 @@ import Testing
             (Sample.codex, burning), (Sample.codexTeam, usedUp), (Sample.client, atTheLine),
         ])
         #expect(result.detail == "Work has 8% left today. Personal's 5h limit is nearly full. "
-            + "Codex used 26% of its week in 5h. Codex team is used up. Client has nothing left today.")
+            + "Codex used 26% of its week in the last 5h. Codex team is used up. Client has nothing left today.")
     }
 
     @Test func aBlockedNearTermWindowIsNeverRecommended() async throws {
@@ -97,41 +97,37 @@ import Testing
     @Test func aRateLimitSaysWhenItTriesAgain() async throws {
         let row = try await rows([(Sample.codex, Sample.codexLimited)])[0]
         let note = RowNote(row, isPolling: false)
-        #expect(note?.text == "Rate limited · next try 5:25 pm")
+        #expect(note?.text == "Usage check paused · next try 5:25 pm")
         #expect(note?.action == nil)
         #expect(RowVerdict(row, now: fixedNow).spoken == "stale, 15m old")
         #expect(Headline(rows: [row], blockingError: nil, hasConfig: true, now: fixedNow).detail
-            == "Codex is rate limited.")
+            == "Codex's usage check is paused.")
         var unknown = Sample.codexLimited
         unknown.problem?.retryAt = nil
         let bare = try await rows([(Sample.codex, unknown)])[0]
-        #expect(RowNote(bare, isPolling: false)?.text == "Rate limited")
+        #expect(RowNote(bare, isPolling: false)?.text == "Usage check paused")
     }
 
-    @Test func onlyARowThatRefreshingCanFixOffersIt() async throws {
+    @Test func onlyARowThatAskingAgainCanFixOffersRetry() async throws {
         let all = try await rows([
             (Sample.claude, Sample.claudeLive), (Sample.codex, Sample.codexOver),
             (Sample.personal, Sample.personalCached), (Sample.work, Sample.personalSignedOut)])
         let notes = all.map { RowNote($0, isPolling: false) }
         #expect(notes[0] == nil)
         #expect(notes[1]?.text == "Out ~Tue at this rate · 53% a day" && notes[1]?.action == nil)
-        #expect(notes[2]?.text == "Could not refresh" && notes[2]?.action == .refresh)
-        #expect(notes[3]?.action == .fixInSettings)
-        #expect(RowNote(all[2], isPolling: true)?.text == "Refreshing…")
+        #expect(notes[2]?.text == "Could not refresh" && notes[2]?.action == .retry)
+        #expect(notes[3]?.text == "Sign in again to read it" && notes[3]?.action == .fixInSettings)
+        #expect(RowVerdict(all[3], now: fixedNow).words == "Signed out")
+        #expect(RowNote(all[2], isPolling: true)?.text == "Retrying…")
     }
 
-    @Test func the5hFigureHasOneNameAndATrueMeaningPerKind() async throws {
+    @Test func the5hFigureIsNamedForItsKind() async throws {
         let session = Sample.live(.tight, left: 40, .green, used: 35, resets: 80, near: Sample.session(85, .red))
         let slice = Sample.live(.tight, left: 24, .green, used: 26, day: 2, resets: 100, near: Sample.last5h(26, .red))
         let both = try await rows([(Sample.personal, session), (Sample.codex, slice)])
-        #expect(both.map { $0.numbers?.usedFacts } == ["week 35% · 5h 85%", "week 26% · 5h 26%"])
+        #expect(both.map { $0.numbers?.usedFacts } == ["week 35% · 5h limit 85%", "week 26% · last 5h 26%"])
         #expect(both.map { RowNote($0, isPolling: false)?.text }
-            == ["5h limit nearly full · 85% used", "Burning fast · 26% of the week in 5h"])
-        let budget = (days: 4, perDay: 25.0)
-        let meanings = both.map { row in
-            RowFact.facts(for: row, budget: budget, now: fixedNow).first { $0.name == "5h" }?.value
-        }
-        #expect(meanings == ["Used of a separate 5-hour limit", "Week used in the last 5 hours"])
+            == ["5h limit nearly full · 85% used", "Burning fast · 26% of the week in the last 5h"])
     }
 
     @Test func anOpenedRowRepeatsNoFigureOfItsClosedRow() async throws {
@@ -143,30 +139,88 @@ import Testing
             RowFact.facts(for: row, budget: budget, now: fixedNow).map { "\($0.name): \($0.value)" }
         }
         #expect(facts[0] == [
-            "Today: Day 3 of 4 · 25% of the week a day", "5h: Week used in the last 5 hours",
+            "Today: Day 3 of 4 · 25% of the week a day",
             "Resets: Thu 24 Dec 8:00 pm", "Updated: 5:10 pm", "Terminal: agent-usage claude"])
         // Codex's warning line already gives its burn rate.
         #expect(facts[1] == [
-            "Today: Day 2 of 4 · 25% of the week a day", "5h: Week used in the last 5 hours",
+            "Today: Day 2 of 4 · 25% of the week a day",
             "Resets: Sat 26 Dec 12:05 pm", "Updated: 5:10 pm", "Terminal: agent-usage codex"])
         #expect(facts[2] == [
-            "5h: Used of a separate 5-hour limit", "Resets: Fri 25 Dec 10:59 am", "Updated: 1:15 am",
+            "Resets: Fri 25 Dec 10:59 am", "Updated: 1:15 am",
             "Cause: Timed out.", "Terminal: agent-usage personal"])
         #expect(facts[3] == [
-            "5h: Week used in the last 5 hours", "Resets: Sat 26 Dec 12:05 pm", "Updated: 4:55 pm",
+            "Resets: Sat 26 Dec 12:05 pm", "Updated: 4:55 pm",
             "Terminal: agent-usage codex-team"])
 
         var calm = Sample.codexFine
         calm.burn = .init(pctPerDay: 12)
         let quiet = try await rows([(Sample.codex, calm)])[0]
         #expect(RowFact.facts(for: quiet, budget: budget, now: fixedNow).map(\.name)
-            == ["Today", "5h", "Burn", "Resets", "Updated", "Terminal"])
+            == ["Today", "Burn", "Resets", "Updated", "Terminal"])
         for row in all {
             let closed = [RowVerdict(row, now: fixedNow).figure, Format.percent(row.numbers?.week?.usedPct ?? 0),
                           Format.percent(row.numbers?.near?.usedPct ?? 0)]
             let opened = RowFact.facts(for: row, budget: budget, now: fixedNow).flatMap { $0.value.split(separator: " ").map(String.init) }
             #expect(!closed.contains { $0.hasSuffix("%") && opened.contains($0) }, "\(row.label)")
         }
+    }
+
+    @Test func aFailureSharedByEveryAccountIsSaidOnce() async throws {
+        let failing = Sample.normal()
+        failing.readings = [:]
+        failing.usageError = CLIError(kind: .failed, message: "The usage check took too long.")
+        let all = try await loadedStore(failing).rows
+        let headline = Headline(rows: all, blockingError: nil, hasConfig: true, now: fixedNow)
+        #expect(headline.text == "No live reading")
+        #expect(headline.detail == "The usage check took too long.")
+        #expect(all.allSatisfy { RowNote($0, isPolling: false, failureIsShared: true) == nil })
+
+        // One account alone, or accounts that failed for different reasons, keep their own lines.
+        let one = Array(all.prefix(1))
+        #expect(Headline.sharedFailure(one) == nil)
+        #expect(Headline(rows: one, blockingError: nil, hasConfig: true, now: fixedNow).detail
+            == "Claude Code has no reading.")
+        let note = RowNote(one[0], isPolling: false)
+        #expect(note?.text == "The usage check took too long." && note?.action == .retry)
+        var mixed = all
+        mixed[1].state = .failed(message: "Another reason.")
+        #expect(Headline.sharedFailure(mixed) == nil)
+    }
+
+    @Test func theSettingsFileIsCalledThat() {
+        let broken = CLIError(kind: .config, message: "unknown key", line: 12)
+        let headline = Headline(rows: [], blockingError: broken, hasConfig: false, now: fixedNow)
+        #expect(headline.text == "Settings file cannot be read")
+        #expect(headline.detail == "Line 12: unknown key.")
+    }
+
+    @Test func aNoticeIsTitledByWhatHappened() {
+        let imported = Notice(stored: Notice.text("Work was not imported", because: "It uses another login."))
+        #expect(imported == Notice(stored: "Work was not imported\nIt uses another login."))
+        #expect(imported.title == "Work was not imported" && imported.detail == "It uses another login.")
+        let short = Notice(stored: "The accounts saved by the old app could not be read.")
+        #expect(short.title == "The accounts saved by the old app could not be read" && short.detail == nil)
+        let long = String(repeating: "dropped key. ", count: 6)
+        #expect(Notice(stored: long).title == "A note from agent-usage" && Notice(stored: long).detail == long)
+
+        #expect(NoticeBanner.title([imported]) == "Work was not imported")
+        #expect(NoticeBanner.text([imported]) == "It uses another login.")
+        #expect(NoticeBanner.title([imported, short]) == "Work was not imported, and 1 more")
+        #expect(NoticeBanner.text([imported, short])
+            == "It uses another login.\nThe accounts saved by the old app could not be read")
+    }
+
+    @Test func theLegendPointsAtNumbersInThePreview() async throws {
+        let normal = MenuBarLegend(MenuBarContent(rows: try await loadedStore(Sample.normal()).rows, mode: .all))
+        #expect(normal.left == "33%" && normal.over == "\u{2212}5%")
+        let six = try await loadedStore(Sample.cli([
+            (Sample.work, Sample.live(.tight, left: 8, .yellow, used: 67, resets: 44.8)),
+            (Sample.client, Sample.live(.over, left: -12, .red, used: 62, day: 2, resets: 100))])).rows
+        let other = MenuBarLegend(MenuBarContent(rows: six, mode: .all))
+        #expect(other.left == "8%" && other.over == "\u{2212}12%")
+        let empty = MenuBarLegend(MenuBarContent(rows: [], mode: .all))
+        #expect(empty.left == "33%" && empty.over == "\u{2212}5%")
+        #expect(MenuBarMode.offPace.detail == "Every icon. A number only for accounts low on today's pace, or over it.")
     }
 
     @Test func theMenuBarShowsTodaysHeadroom() async throws {

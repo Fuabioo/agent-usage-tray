@@ -97,13 +97,13 @@ final class SettingsWindowController {
     @ViewBuilder private func content(of pane: SettingsPane) -> some View {
         switch pane {
         case .general:
-            ScrollIfNeeded {
+            ScrollIfNeeded(margin: 16) {
                 GeneralPane(store: self.store, loginItem: self.loginItem, commandLink: self.commandLink)
             }
         case .accounts:
             AccountsPane(store: store, settings: settings, navigation: navigation)
         case .menuBar:
-            ScrollIfNeeded { MenuBarPane(store: self.store, settings: self.settings) }
+            ScrollIfNeeded(margin: 16) { MenuBarPane(store: self.store, settings: self.settings) }
         }
     }
 

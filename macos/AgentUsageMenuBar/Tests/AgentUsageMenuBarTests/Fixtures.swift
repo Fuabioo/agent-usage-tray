@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 @testable import AgentUsageMenuBar
 
@@ -175,6 +176,15 @@ enum Sample {
              (codexTeam, live(.ok, left: 32, .green, used: 18, day: 2, resets: 138, near: last5h(3))),
              (client, live(.ok, left: 42, .surplus, used: 8, day: 2, resets: 126.5, near: session(0)))])
     }
+}
+
+/// Draw in Costa Rica's time, with the agents' logos from the source tree instead of an app bundle.
+@MainActor func prepareForDrawing() {
+    NSTimeZone.default = TimeZone(identifier: "America/Costa_Rica")!
+    AgentAssets.directory = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("Resources/agents")
+    _ = NSApplication.shared
 }
 
 /// Preferences in a suite of their own, so no test can reach the installed app's.

@@ -32,7 +32,7 @@ Deliverable: one self-contained `design/agent-usage-ds.html` the owner signs off
 - The main Claude account has **no 5h session window**; a missing session is normal, not an error. The sampled
   "last 5h" burst takes its place.
 - Color means **pace** (headroom left today), not percent used: surplus, green, yellow, red.
-- The menu bar item shows the weekly reading with the near-term one tucked diagonally below it.
+- The menu bar item shows one number per account: today's headroom, as in the popover.
 - Linux COSMIC applet is planned, so CLI and config cannot depend on macOS.
 - Screenshots of today's UI: `docs/images/*.webp`. Code: `crates/`, `macos/AgentUsageMenuBar/Sources/`.
 

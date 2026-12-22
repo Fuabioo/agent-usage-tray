@@ -181,7 +181,7 @@ final class ProcessCLI: UsageCLI {
         let note = (String(data: errorData, encoding: .utf8) ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         if process.terminationReason == .uncaughtSignal {
-            throw CLIError(kind: .failed, message: "agent-usage did not answer in time.")
+            throw CLIError(kind: .failed, message: "The usage check took too long.")
         }
         if process.terminationStatus == 0, !note.isEmpty { onNotice?(note) }
         return Output(status: process.terminationStatus, stdout: outputData, stderr: note)

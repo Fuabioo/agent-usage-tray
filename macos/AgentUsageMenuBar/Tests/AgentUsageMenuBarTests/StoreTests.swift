@@ -177,7 +177,9 @@ import Testing
         let cli = StubCLI([Sample.claude])
         let outcome = try LegacyImport(
             defaults: try legacyDefaults(service: "Claude Code-credentials"), cli: cli).run()
-        #expect(outcome.notices.count == 1)
+        #expect(outcome.notices == [
+            "Personal was not imported\nIt uses a login this version cannot read. "
+                + "Sign in again from ~/.claude-personal, then add it in Accounts."])
         #expect(cli.document.accounts.map(\.name) == ["claude", "work"])
     }
 

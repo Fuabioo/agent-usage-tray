@@ -31,11 +31,13 @@ extension Reading {
         health == .live && (verdict == .tight || verdict == .over || verdict == .out)
     }
 
-    /// The near-term figure has one name, whichever kind it is.
+    /// The near-term figure is named for what it is a share of: a `session` is a limit of its own,
+    /// `last_5h` is the part of the week used in the last 5 hours.
     var nearLabel: String? {
         switch near?.kind {
         case nil: return nil
-        case "session", "last_5h": return "5h"
+        case "session": return "5h limit"
+        case "last_5h": return "last 5h"
         case let other?: return other.replacingOccurrences(of: "_", with: " ")
         }
     }
@@ -45,7 +47,7 @@ extension Reading {
 
     var isRateLimited: Bool { problem?.kind == "rate_limited" }
 
-    /// "week 42% · 5h 6%"
+    /// "week 42% · last 5h 6%", "week 22% · 5h limit 20%"
     var usedFacts: String {
         var parts: [String] = []
         if let week { parts.append("week \(Format.percent(week.usedPct))") }
@@ -53,15 +55,6 @@ extension Reading {
         return parts.joined(separator: " · ")
     }
 
-    /// What the 5h figure is a share of. A `session` is a limit of its own; `last_5h` is a slice of
-    /// the week.
-    var nearMeaning: String? {
-        switch near?.kind {
-        case "session": return "Used of a separate 5-hour limit"
-        case "last_5h": return "Week used in the last 5 hours"
-        default: return nil
-        }
-    }
 }
 
 /// The figure on the right of a row: the part that is set large, and the words after it.
@@ -115,7 +108,7 @@ struct RowVerdict: Equatable {
 /// a warning is as old as the reading. A used-up week or 5h limit has no line: the verdict says it.
 struct RowNote: Equatable {
     enum Kind: Equatable { case warning, clock, lock, problem }
-    enum Action: Equatable { case refresh, fixInSettings }
+    enum Action: Equatable { case retry, fixInSettings }
 
     var kind: Kind
     var text: String
@@ -124,20 +117,24 @@ struct RowNote: Equatable {
     /// The line already gives the burn rate, so the opened row leaves it out.
     var saysBurnRate = false
 
-    init?(_ row: AccountRow, isPolling: Bool) {
+    /// `failureIsShared` is set when the headline already gives the one reason every account failed
+    /// for, so no row repeats it.
+    init?(_ row: AccountRow, isPolling: Bool, failureIsShared: Bool = false) {
         switch row.state {
         case .loading:
             return nil
         case .signedOut:
-            self.init(.lock, "Signed out · no reading shown", .fixInSettings)
+            self.init(.lock, "Sign in again to read it", .fixInSettings)
         case .failed(let message):
-            self.init(.problem, message, .refresh)
+            if failureIsShared { return nil }
+            self.init(.problem, message, .retry)
         case .cached(let reading):
             if reading.isRateLimited {
+                // Only the app's own question is held back; the account's limits are untouched.
                 let retry = reading.problem?.retryAt.map { " · next try \(Format.clock($0))" } ?? ""
-                self.init(.clock, "Rate limited\(retry)", nil)
+                self.init(.clock, "Usage check paused\(retry)", nil)
             } else {
-                self.init(.clock, isPolling || row.isRefreshing ? "Refreshing…" : "Could not refresh", .refresh)
+                self.init(.clock, isPolling || row.isRefreshing ? "Retrying…" : "Could not refresh", .retry)
             }
         case .live(let reading):
             if reading.weekIsUsedUp || reading.sessionIsUsedUp {
@@ -145,7 +142,7 @@ struct RowNote: Equatable {
             } else if let near = reading.near, near.pace == .red {
                 self.init(.warning, near.kind == "session"
                     ? "5h limit nearly full · \(Format.percent(near.usedPct)) used"
-                    : "Burning fast · \(Format.percent(near.usedPct)) of the week in 5h", nil)
+                    : "Burning fast · \(Format.percent(near.usedPct)) of the week in the last 5h", nil)
             } else if let out = reading.burn?.outAt {
                 let rate = reading.burn?.pctPerDay.map { " · \(Format.percent($0)) a day" } ?? ""
                 self.init(.warning, "Out ~\(Format.weekday(out)) at this rate\(rate)", nil)
@@ -178,9 +175,6 @@ struct RowFact: Equatable {
             facts.append(RowFact(
                 name: "Today",
                 value: "Day \(today.day) of \(budget.days) · \(Format.percent(budget.perDay)) of the week a day"))
-        }
-        if let meaning = reading.nearMeaning, let label = reading.nearLabel {
-            facts.append(RowFact(name: label, value: meaning))
         }
         if let rate = reading.burn?.pctPerDay, RowNote(row, isPolling: false)?.saysBurnRate != true {
             facts.append(RowFact(name: "Burn", value: "\(Format.percent(rate)) of the week a day"))
@@ -220,7 +214,7 @@ struct Headline: Equatable {
 
     init(rows: [AccountRow], blockingError: CLIError?, hasConfig: Bool, now: Date) {
         if let blockingError {
-            text = blockingError.kind == .config ? "Config file cannot be read" : "Agent Usage cannot run"
+            text = blockingError.kind == .config ? "Settings file cannot be read" : "Agent Usage cannot run"
             sentences = [blockingError.sentence]
             return
         }
@@ -249,12 +243,20 @@ struct Headline: Equatable {
                 .compactMap { Self.exception($0, now: now) }.map { $0 + "." }
         } else if live.isEmpty {
             text = "No live reading"
-            sentences = rows.compactMap { Self.exception($0, now: now) }.map { $0 + "." }
+            sentences = Self.sharedFailure(rows).map { [$0.hasSuffix(".") ? $0 : $0 + "."] }
+                ?? rows.compactMap { Self.exception($0, now: now) }.map { $0 + "." }
         } else {
             text = "Slow down"
             pace = .red
             sentences = Self.firstReset(live.map { ($0.row, $0.reading) }).map { [$0] } ?? []
         }
+    }
+
+    /// The one reason several accounts have no reading for, which is then said once.
+    static func sharedFailure(_ rows: [AccountRow]) -> String? {
+        guard rows.count > 1, case .failed(let message) = rows[0].state,
+              rows.allSatisfy({ $0.state == .failed(message: message) }) else { return nil }
+        return message
     }
 
     /// Why an account is not simply fine; nil when it is, or when its first reading is on the way.
@@ -265,7 +267,7 @@ struct Headline: Equatable {
         case .signedOut: return "\(name) is signed out"
         case .failed: return "\(name) has no reading"
         case .cached(let reading):
-            if reading.isRateLimited { return "\(name) is rate limited" }
+            if reading.isRateLimited { return "\(name)'s usage check is paused" }
             guard let age = reading.readAt.flatMap({ Format.age(of: $0, now: now) }) else {
                 return "\(name)'s reading is old"
             }
@@ -295,7 +297,7 @@ struct Headline: Equatable {
     private static func nearTrouble(_ name: String, _ reading: Reading) -> String? {
         guard reading.nearIsBlocking, let near = reading.near else { return nil }
         guard near.kind == "session" else {
-            return "\(name) used \(Format.percent(near.usedPct)) of its week in 5h"
+            return "\(name) used \(Format.percent(near.usedPct)) of its week in the last 5h"
         }
         return "\(name)'s 5h limit is \(near.usedPct >= 100 ? "used up" : "nearly full")"
     }

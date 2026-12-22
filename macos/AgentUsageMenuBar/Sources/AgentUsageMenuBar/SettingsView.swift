@@ -27,14 +27,14 @@ struct SettingsPaneFrame<Content: View>: View {
     }
 }
 
-/// The app never writes a config it could not read, so it says where the problem is and locks.
+/// The app never writes a settings file it could not read, so it says where the problem is and locks.
 private struct ConfigBanner: View {
     let store: UsageStore
     let error: CLIError
 
     var body: some View {
         Banner(symbol: "exclamationmark.triangle",
-               title: error.kind == .config ? "The config file cannot be read" : "Agent Usage cannot run",
+               title: error.kind == .config ? "The settings file cannot be read" : "Agent Usage cannot run",
                text: error.kind == .config
                    ? "\(error.sentence) Nothing was changed. Settings are locked until the file is fixed."
                    : error.message) {
@@ -43,19 +43,34 @@ private struct ConfigBanner: View {
                     NSWorkspace.shared.open(URL(fileURLWithPath: Paths.expand(path)))
                 }
             }
-            Button("Refresh") { store.refresh() }.disabled(store.isPolling)
+            Button("Retry") { store.refresh() }.disabled(store.isPolling)
         }
     }
 }
 
-private struct NoticeBanner: View {
+struct NoticeBanner: View {
     let notices: [String]
     let onDismiss: () -> Void
 
     var body: some View {
-        Banner(symbol: "info.circle", title: "Something changed", text: notices.joined(separator: "\n")) {
+        let notices = notices.map(Notice.init(stored:))
+        Banner(symbol: "info.circle", title: Self.title(notices), text: Self.text(notices)) {
             Button("Dismiss", action: onDismiss)
         }
+    }
+
+    /// What happened, in the first notice's own words; more than one is counted.
+    static func title(_ notices: [Notice]) -> String {
+        guard let first = notices.first else { return "" }
+        return notices.count == 1 ? first.title : "\(first.title), and \(notices.count - 1) more"
+    }
+
+    /// Why the first one happened, then the others in full, one a line.
+    static func text(_ notices: [Notice]) -> String {
+        let others = notices.dropFirst().map { notice in
+            notice.detail.map { "\(notice.title). \($0)" } ?? notice.title
+        }
+        return ([notices.first?.detail].compactMap { $0 } + others).joined(separator: "\n")
     }
 }
 
@@ -66,24 +81,28 @@ private struct Banner<Buttons: View>: View {
     @ViewBuilder var buttons: () -> Buttons
 
     var body: some View {
-        HStack(alignment: .top, spacing: 8) {
-            Image(systemName: symbol)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title).fontWeight(.semibold)
-                ScrollView {
-                    Text(text)
-                        .font(Theme.caption)
-                        .foregroundStyle(.token(Theme.text2))
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+        HStack(alignment: .center, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: symbol)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).fontWeight(.semibold).fixedSize(horizontal: false, vertical: true)
+                    if !text.isEmpty {
+                        ScrollView {
+                            Text(text)
+                                .font(Theme.caption)
+                                .foregroundStyle(.token(Theme.text2))
+                                .textSelection(.enabled)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .frame(maxHeight: 56)
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-                .frame(maxHeight: 96)
-                .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 8, content: buttons).padding(.top, 4)
             }
             Spacer(minLength: 0)
+            HStack(spacing: 6, content: buttons).controlSize(.small)
         }
-        .padding(12)
+        .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 10))
         .background(.token(Theme.surface), in: RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.token(Theme.text)))
     }
@@ -151,13 +170,21 @@ struct LabeledSwitch: View {
 
 /// Lets a pane scroll only when a banner leaves it too little room.
 struct ScrollIfNeeded<Content: View>: View {
+    /// Room beside the content that a scroller may stand in, so the content keeps its width.
+    var margin: CGFloat = 0
     @ViewBuilder var content: () -> Content
 
     var body: some View {
         ViewThatFits(in: .vertical) {
             content()
-            ScrollView(content: content)
+            ScrollView(content: content).padding(.trailing, -scrollerWidth)
         }
+    }
+
+    /// A scroller that is always shown takes its width from the content; one that overlays does not.
+    private var scrollerWidth: CGFloat {
+        guard NSScroller.preferredScrollerStyle == .legacy else { return 0 }
+        return min(margin, NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy))
     }
 }
 
@@ -409,23 +436,33 @@ struct MenuBarPane: View {
     }
 
     private var legend: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        let examples = MenuBarLegend(content(.all))
+        return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 6) {
-                    LegendRow(mark: .text("58%"), meaning: "Left today")
-                    LegendRow(mark: .text("\u{2212}5%"), meaning: "Over today's pace")
+                    LegendRow(mark: .text(examples.left), meaning: MenuBarLegend.leftMeaning)
+                    LegendRow(mark: .text(examples.over), meaning: MenuBarLegend.overMeaning)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 6) {
-                    LegendRow(mark: .symbol("clock"), meaning: "Stale: it could not refresh")
-                    LegendRow(mark: .text("\u{2013}"), meaning: "Signed out, or no reading")
+                    LegendRow(mark: .symbol("clock"), meaning: MenuBarLegend.staleMeaning)
+                    LegendRow(mark: .text("\u{2013}"), meaning: MenuBarLegend.missingMeaning)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             Hairline()
-            Text("Color shows pace. Accounts keep the order of the Accounts pane.")
-                .font(Theme.caption)
-                .foregroundStyle(.token(Theme.text2))
+            HStack(spacing: 12) {
+                ForEach(MenuBarLegend.colors, id: \.meaning) { color in
+                    HStack(spacing: 5) {
+                        Circle().fill(.token(Theme.pace(color.pace))).frame(width: 7, height: 7)
+                        Text(color.meaning)
+                    }
+                }
+            }
+            .font(Theme.caption)
+            .foregroundStyle(.token(Theme.text2))
+            .lineLimit(1)
+            .accessibilityElement(children: .combine)
         }
         .padding(EdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12))
         .frame(maxWidth: .infinity, alignment: .leading)

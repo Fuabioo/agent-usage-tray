@@ -8,13 +8,7 @@ import Testing
 @MainActor @Suite(.serialized) struct SnapshotTests {
     private let folder = ProcessInfo.processInfo.environment["AGENT_USAGE_SNAPSHOTS"]
 
-    init() {
-        NSTimeZone.default = TimeZone(identifier: "America/Costa_Rica")!
-        AgentAssets.directory = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Resources/agents")
-        _ = NSApplication.shared
-    }
+    init() { prepareForDrawing() }
 
     private func save(_ view: NSView, as name: String) throws {
         let bitmap = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
@@ -93,7 +87,7 @@ import Testing
         try await popover("config-error", broken)
 
         let failing = Sample.normal()
-        failing.usageError = CLIError(kind: .failed, message: "agent-usage did not answer in time.")
+        failing.usageError = CLIError(kind: .failed, message: "The usage check took too long.")
         try await popover("failed", failing)
     }
 
@@ -244,8 +238,14 @@ import Testing
         try await settings("config-error", store2, .accounts(nil))
 
         let noticed = try await loadedStore(Sample.normal())
-        noticed.settings.addNotice("Work was not imported. It reads another Keychain service.")
+        noticed.settings.addNotice(Notice.text(
+            "Work was not imported",
+            because: "It uses a login this version cannot read. Sign in again from ~/.claude-work, "
+                + "then add it in Accounts."))
         try await settings("notice", noticed, .menuBar)
+        try await settings("notice-general", noticed, .general)
+        noticed.settings.addNotice(Notice.text("Client could not be imported", because: "\"client\" is a command."))
+        try await settings("notices", noticed, .menuBar)
     }
 
     @Test func settingsSheets() async throws {
