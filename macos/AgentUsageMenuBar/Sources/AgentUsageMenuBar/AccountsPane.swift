@@ -28,7 +28,7 @@ struct AccountsPane: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 16) {
-            sidebar.frame(width: 184)
+            sidebar.frame(width: 168)
             detail
         }
         .sheet(item: $sheet) { sheet in
@@ -59,7 +59,7 @@ struct AccountsPane: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
-            .environment(\.defaultMinListRowHeight, 40)
+            .environment(\.defaultMinListRowHeight, AccountListRow.height)
             .padding(.vertical, 4)
             .background { reorderShortcuts }
             if let listProblem {
@@ -152,7 +152,10 @@ private struct HidesSystemSelection: NSViewRepresentable {
     func updateNSView(_ view: Probe, context: Context) {}
 }
 
+/// An account in the list: its icon and name, with a mark when it needs a look.
 struct AccountListRow: View {
+    static let height: CGFloat = 32
+
     let row: AccountRow
     let isInMenuBar: Bool
     let isSelected: Bool
@@ -165,21 +168,18 @@ struct AccountListRow: View {
                 .frame(width: 8)
                 .accessibilityHidden(true)
             AgentGlyphView(glyph: row.account.glyph, color: Theme.text, size: 16)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(row.label).fontWeight(.medium).foregroundStyle(.token(Theme.text))
-                Text(row.account.name).font(Theme.mono).foregroundStyle(.token(Theme.text2))
-            }
-            .lineLimit(1)
+            Text(row.label).fontWeight(.medium).foregroundStyle(.token(Theme.text)).lineLimit(1)
             Spacer(minLength: 0)
             if let mark {
                 Image(systemName: mark.symbol)
+                    .font(.system(size: 11))
                     .foregroundStyle(.token(Theme.text))
                     .help(mark.label)
                     .accessibilityLabel(mark.label)
             }
         }
         .padding(.horizontal, 8)
-        .frame(height: 40)
+        .frame(height: Self.height)
         .background(isSelected ? Color(nsColor: Theme.controlHover) : .clear,
                     in: RoundedRectangle(cornerRadius: 6))
         .contentShape(Rectangle())
@@ -192,7 +192,7 @@ struct AccountListRow: View {
         case .loading, .cached, .live:
             if !isInMenuBar { return ("eye.slash", "Not in the menu bar") }
             if row.state == .loading { return ("clock", "Reading for the first time") }
-            return row.live == nil ? ("clock", "Cached") : nil
+            return row.live == nil ? ("clock", "Stale") : nil
         }
     }
 }
@@ -200,7 +200,7 @@ struct AccountListRow: View {
 /// Edits one account. Text is committed on Return or when the field loses focus; the CLI decides
 /// whether it is acceptable and its words are shown as they are.
 struct AccountDetail: View {
-    let store: UsageStore
+    @ObservedObject var store: UsageStore
     @ObservedObject var settings: AppSettings
     let row: AccountRow
     let onStopTracking: () -> Void
@@ -256,15 +256,25 @@ struct AccountDetail: View {
             FormRow(label: "Login") {
                 HStack(spacing: 6) {
                     AgentGlyphView(glyph: row.account.glyph, color: Theme.text)
-                    Text(row.account.agentLabel)
+                    Text(row.account.agentLabel).fixedSize()
+                    Text(row.account.displayDir).font(Theme.mono).foregroundStyle(.token(Theme.text2))
+                        .lineLimit(1).truncationMode(.middle).textSelection(.enabled)
                 }
-                Text(row.account.displayDir).font(Theme.mono).foregroundStyle(.token(Theme.text2))
-                    .lineLimit(1).truncationMode(.middle).textSelection(.enabled)
-                health
+            }
+            FormRow(label: "Status") {
+                HStack(alignment: .top, spacing: 8) {
+                    health
+                    Spacer(minLength: 0)
+                    if canRetry {
+                        Button(isRetrying ? "Retrying…" : "Retry", action: retry)
+                            .controlSize(.small)
+                            .disabled(isRetrying)
+                    }
+                }
             }
             if let command = signInCommand { CommandBox(command: command) }
             FormRow(label: "Menu bar") {
-                LabeledSwitch("Show in menu bar", isOn: Binding(
+                LabeledSwitch("Show this account", isOn: Binding(
                     get: { settings.isInMenuBar(row.account) },
                     set: { settings.setInMenuBar($0, row.account) }))
             }
@@ -278,24 +288,52 @@ struct AccountDetail: View {
     }
 
     private var health: StatusLine {
-        let last = row.numbers?.readAt.map { "Last read \(Format.readTime($0, now: store.now))." }
+        let read = row.numbers?.readAt.map { "Read \(Format.readTime($0, now: store.now))." }
         switch row.state {
         case .live:
-            return StatusLine(symbol: "checkmark.circle", title: Text("Signed in"), detail: last.map { Text($0) })
+            return StatusLine(symbol: "checkmark.circle", title: Text("Signed in"), detail: read.map { Text($0) })
         case .cached(let reading):
-            let cause = reading.isRateLimited ? "Rate limited." : "Could not refresh."
-            return StatusLine(symbol: "clock", title: Text("Cached"),
-                              detail: Text([cause, last].compactMap { $0 }.joined(separator: " ")))
+            let age = reading.readAt.map { " · \(Self.age(of: $0, now: store.now)) old" } ?? ""
+            let retry = reading.problem?.retryAt.map { " Next try \(Format.clock($0))." } ?? ""
+            return StatusLine(symbol: "clock", title: Text("Stale" + age),
+                              detail: Text(reading.isRateLimited
+                                  ? "Too many requests." + retry : "The last refresh failed."))
         case .loading:
-            return StatusLine(symbol: "clock", title: Text("Reading for the first time…"),
-                              detail: Text("No numbers until a live reading arrives."))
-        case .signedOut:
+            return StatusLine(symbol: "clock", title: Text("Reading…"), detail: nil)
+        case .signedOut(let reading):
             return StatusLine(symbol: "exclamationmark.triangle", title: Text("Signed out"),
-                              detail: Text("No numbers are shown until it signs in again."))
+                              detail: Text(reading.signIn == nil
+                                  ? "Sign in again, then retry." : "Run this, then retry:"))
         case .failed(let message):
             return StatusLine(symbol: "exclamationmark.triangle", title: Text("No reading"),
                               detail: Text(message))
         }
+    }
+
+    /// "5 min", "16h", "3d": how long ago a reading was taken.
+    static func age(of date: Date, now: Date) -> String {
+        let minutes = max(0, Int(now.timeIntervalSince(date) / 60))
+        if minutes < 60 { return "\(max(minutes, 1)) min" }
+        if minutes < 48 * 60 { return "\(minutes / 60)h" }
+        return "\(minutes / (24 * 60))d"
+    }
+
+    /// Asking again helps once the cause may be gone: after signing in, or after a failure. During
+    /// a rate limit no request goes out, and a live or first reading needs none.
+    private var canRetry: Bool {
+        switch row.state {
+        case .live, .loading: return false
+        case .cached(let reading): return !reading.isRateLimited
+        case .signedOut, .failed: return true
+        }
+    }
+
+    private var isRetrying: Bool { row.isRefreshing || store.isPolling }
+
+    /// One account is asked alone. A failed one may owe that to the whole poll, so then every
+    /// account is read again.
+    private func retry() {
+        if case .failed = row.state { store.refresh(fresh: true) } else { store.refresh(row.account) }
     }
 
     private var signInCommand: String? {
@@ -347,7 +385,7 @@ struct ShortNameField: View {
         if let problem {
             ProblemText(problem)
         } else {
-            (Text("Terminal: ") + Text("agent-usage \(committed ?? name)").font(Theme.mono))
+            (Text("In the terminal: ") + Text("agent-usage \(committed ?? name)").font(Theme.mono))
                 .font(Theme.caption)
                 .foregroundColor(.token(Theme.text2))
                 .lineLimit(1)
@@ -647,7 +685,7 @@ struct StopTrackingSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Stop tracking \(account.displayLabel)?").fontWeight(.semibold)
-            (Text("Agent Usage will stop reading this account and forget its cached numbers. The login in ")
+            (Text("Agent Usage will stop reading this account and forget its numbers. The login in ")
                 + Text(account.displayDir).font(Theme.mono)
                 + Text(" is not touched: it stays signed in, and you can add it back at any time."))
                 .font(Theme.caption)

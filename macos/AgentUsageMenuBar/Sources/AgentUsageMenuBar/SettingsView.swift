@@ -94,13 +94,18 @@ struct StatusLine: View {
     let symbol: String
     let title: Text
     let detail: Text?
+    /// Lines the explanation may take; a path longer than that is cut in the middle.
+    var detailLines: Int?
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: symbol).frame(width: 14)
             VStack(alignment: .leading, spacing: 1) {
                 title.fontWeight(.semibold)
-                detail?.foregroundColor(.token(Theme.text2)).fixedSize(horizontal: false, vertical: true)
+                detail?.foregroundColor(.token(Theme.text2))
+                    .lineLimit(detailLines)
+                    .truncationMode(.middle)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .font(Theme.caption)
@@ -197,12 +202,12 @@ struct GeneralPane: View {
     var body: some View {
         VStack(spacing: 12) {
             VStack(spacing: 12) {
-                FormRow(label: "Work days", labelWidth: Self.labelWidth) {
+                FormRow(label: "Work week", labelWidth: Self.labelWidth) {
                     Stepper(value: workDays, in: 1...7) {
-                        Text("\(store.workDays) work day\(store.workDays == 1 ? "" : "s")").monospacedDigit()
+                        Text("\(store.workDays) day\(store.workDays == 1 ? "" : "s")").monospacedDigit()
                     }
-                    caption(workDaysProblem ?? "Pace spreads each weekly limit over them: "
-                        + "\(Format.percent(100 / Double(store.workDays))) per day.")
+                    caption(workDaysProblem ?? "A weekly limit is spread over these days: "
+                        + "\(Format.percent(100 / Double(store.workDays))) a day.")
                 }
                 Hairline()
                 FormRow(label: "Startup", labelWidth: Self.labelWidth) {
@@ -215,11 +220,11 @@ struct GeneralPane: View {
             .panel()
 
             VStack(spacing: 12) {
-                FormRow(label: "Command line", labelWidth: Self.labelWidth) {
+                FormRow(label: "Terminal", labelWidth: Self.labelWidth) {
                     CommandLinkRow(model: commandLink)
                 }
                 Hairline()
-                FormRow(label: "Config file", labelWidth: Self.labelWidth) {
+                FormRow(label: "Settings file", labelWidth: Self.labelWidth) {
                     HStack {
                         Text(Paths.abbreviate(Paths.expand(configPath)))
                             .font(Theme.mono).lineLimit(1).truncationMode(.middle).textSelection(.enabled)
@@ -228,8 +233,7 @@ struct GeneralPane: View {
                             NSWorkspace.shared.activateFileViewerSelecting([Self.nearestExisting(configPath)])
                         }
                     }
-                    caption("Accounts and work days live here. Only the command line writes it; "
-                        + "Settings goes through it.")
+                    caption("Holds your accounts and work week.")
                 }
             }
             .padding(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
@@ -271,6 +275,7 @@ struct GeneralPane: View {
     }
 }
 
+/// Whether `agent-usage` can be typed in a terminal, and the one button that changes it.
 private struct CommandLinkRow: View {
     @ObservedObject var model: CommandLinkModel
 
@@ -278,6 +283,7 @@ private struct CommandLinkRow: View {
         HStack(alignment: .center, spacing: 8) {
             VStack(alignment: .leading, spacing: 4) {
                 line
+                    .help(path ?? "")
                 if let problem = model.problem {
                     Text(problem).font(Theme.caption).fontWeight(.semibold)
                         .fixedSize(horizontal: false, vertical: true)
@@ -288,40 +294,55 @@ private struct CommandLinkRow: View {
         }
     }
 
+    /// The file the status is about, in full, for when the line has to cut it.
+    private var path: String? {
+        switch model.status {
+        case .linked(let path, _), .broken(let path, _), .shadowed(let path): return path
+        default: return nil
+        }
+    }
+
     private var line: StatusLine {
+        var line = words
+        line.detailLines = 2
+        return line
+    }
+
+    private var words: StatusLine {
         let command = code("agent-usage")
         let ownPath = code("~/.local/bin/agent-usage")
+        let untouched = Text(" Agent Usage did not put it there, so it leaves it alone.")
         switch model.status {
         case .checking:
-            return StatusLine(symbol: "clock", title: Text("Checking your PATH…"), detail: nil)
+            return StatusLine(symbol: "clock", title: Text("Checking…"), detail: nil)
         case .linked(let path, _):
-            return StatusLine(symbol: "checkmark.circle", title: command + Text(" is on your PATH"),
-                              detail: code(Paths.abbreviate(path)) + Text(" points to this app."))
+            return StatusLine(symbol: "checkmark.circle", title: command + Text(" works in your terminal"),
+                              detail: Text("Installed at ") + code(Paths.abbreviate(path)) + Text("."))
         case .notOnPath:
             return StatusLine(symbol: "exclamationmark.triangle",
-                              title: command + Text(" is not on your PATH"),
-                              detail: Text("Install links it at ") + ownPath + Text("."))
+                              title: command + Text(" is not in your terminal yet"),
+                              detail: Text("Install puts it at ") + ownPath + Text("."))
         case .unknownPath:
             return StatusLine(symbol: "exclamationmark.triangle",
-                              title: Text("Could not check your PATH"),
-                              detail: Text("Your shell did not answer. Install links it at ") + ownPath + Text("."))
+                              title: Text("Could not check your terminal"),
+                              detail: Text("Install puts ") + command + Text(" at ") + ownPath + Text("."))
         case .linkedOffPath:
             return StatusLine(symbol: "exclamationmark.triangle",
-                              title: code("~/.local/bin") + Text(" is not on your PATH"),
-                              detail: Text("The link is there. Add its folder to PATH in your shell profile."))
+                              title: Text("Your terminal cannot find ") + command,
+                              detail: Text("Add ") + code("~/.local/bin") + Text(" to PATH in your shell profile."))
         case .broken(let path, let isOurs):
-            return StatusLine(symbol: "exclamationmark.triangle", title: Text("The link is broken"),
-                              detail: code(Paths.abbreviate(path)) + Text(isOurs
-                                  ? " points to an app that moved."
-                                  : " points to nothing. This app did not make it, so it is only reported."))
+            return StatusLine(symbol: "exclamationmark.triangle",
+                              title: command + Text(" stopped working"),
+                              detail: code(Paths.abbreviate(path)) + (isOurs
+                                  ? Text(" points to an app that moved.")
+                                  : Text(" points to nothing.") + untouched))
         case .shadowed(let path):
             return StatusLine(symbol: "exclamationmark.triangle",
-                              title: Text("Another copy comes first on PATH"),
-                              detail: code(Paths.abbreviate(path))
-                                  + Text(" is not ours, so it is only reported."))
+                              title: Text("Another ") + command + Text(" runs instead"),
+                              detail: Text("It is at ") + code(Paths.abbreviate(path)) + Text(".") + untouched)
         case .unavailable:
-            return StatusLine(symbol: "exclamationmark.triangle", title: Text("Nothing to link"),
-                              detail: Text("This copy of the app has no command beside it."))
+            return StatusLine(symbol: "exclamationmark.triangle", title: Text("Nothing to install"),
+                              detail: Text("This copy of the app came without ") + command + Text("."))
         }
     }
 
@@ -350,22 +371,21 @@ struct MenuBarPane: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             preview
+            Text("Show in the menu bar")
+                .font(Theme.caption)
+                .foregroundStyle(.token(Theme.text2))
+                .padding(.bottom, -6)
             HStack(alignment: .top, spacing: 8) {
                 ForEach(MenuBarMode.allCases) { mode in
                     ModeCard(mode: mode, content: content(mode), isSelected: settings.menuBarMode == mode) {
                         settings.menuBarMode = mode
                     }
-                    .frame(width: cardWidth(mode))
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Menu bar shows")
-            Text("Color is pace: headroom left today. A small clock marks a cached account. "
-                + "Order follows the Accounts pane.")
-                .font(Theme.caption)
-                .foregroundStyle(.token(Theme.text2))
-                .fixedSize(horizontal: false, vertical: true)
+            legend
         }
     }
 
@@ -373,34 +393,72 @@ struct MenuBarPane: View {
         MenuBarContent(rows: store.menuBarRows, mode: mode, isBlocked: store.blockingError != nil)
     }
 
-    private func cardWidth(_ mode: MenuBarMode) -> CGFloat {
-        switch mode {
-        case .all: return 200
-        case .offPace: return 154
-        case .icons: return 138
+    /// One strip of menu bar, as tall as the real one, showing the chosen mode.
+    private var preview: some View {
+        HStack(spacing: 16) {
+            Text("Preview").font(Theme.caption).foregroundStyle(.token(Theme.text2))
+            Spacer(minLength: 0)
+            MenuBarPreview(content: content(settings.menuBarMode))
+            Text(clock).fontWeight(.medium).fixedSize()
         }
+        .padding(.horizontal, 12)
+        .frame(height: 28)
+        .background(.token(Theme.menuBar))
+        .background(.token(Theme.desktop))
+        .clipShape(RoundedRectangle(cornerRadius: 8))
     }
 
-    private var preview: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 16) {
-                Spacer(minLength: 0)
-                MenuBarPreview(content: content(settings.menuBarMode))
-                Text(clock).fontWeight(.medium).fixedSize()
+    private var legend: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top, spacing: 16) {
+                VStack(alignment: .leading, spacing: 6) {
+                    LegendRow(mark: .text("58%"), meaning: "Left today")
+                    LegendRow(mark: .text("\u{2212}5%"), meaning: "Over today's pace")
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 6) {
+                    LegendRow(mark: .symbol("clock"), meaning: "Stale: it could not refresh")
+                    LegendRow(mark: .text("\u{2013}"), meaning: "Signed out, or no reading")
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.horizontal, 12)
-            .frame(height: 24)
-            .background(.token(Theme.menuBar))
-            Spacer(minLength: 0)
+            Hairline()
+            Text("Color shows pace. Accounts keep the order of the Accounts pane.")
+                .font(Theme.caption)
+                .foregroundStyle(.token(Theme.text2))
         }
-        .frame(maxWidth: .infinity)
-        .frame(height: 92)
-        .background(.token(Theme.desktop))
-        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .padding(EdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .panel()
     }
 
     private var clock: String {
         "\(Format.day(store.now))  \(Format.clock(store.now))"
+    }
+}
+
+/// One thing the menu bar can show beside an icon, with what it means.
+private struct LegendRow: View {
+    enum Mark {
+        case text(String)
+        case symbol(String)
+    }
+
+    let mark: Mark
+    let meaning: String
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Group {
+                switch mark {
+                case .text(let text): Text(text).font(.system(size: 12, weight: .medium)).monospacedDigit()
+                case .symbol(let name): Image(systemName: name).font(.system(size: 11))
+                }
+            }
+            .frame(width: 32, alignment: .trailing)
+            Text(meaning).font(Theme.caption).foregroundStyle(.token(Theme.text2)).lineLimit(1)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -414,14 +472,14 @@ private struct ModeCard: View {
         Button(action: onSelect) {
             VStack(alignment: .leading, spacing: 4) {
                 thumbnail
-                Text(mode.title).fontWeight(.semibold)
+                Text(mode.title).fontWeight(.semibold).padding(.top, 2)
                 Text(mode.detail)
                     .font(Theme.caption)
                     .foregroundStyle(.token(Theme.text2))
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
-            .padding(8)
+            .padding(10)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .panel()
             .overlay(RoundedRectangle(cornerRadius: 10)
@@ -439,7 +497,7 @@ private struct ModeCard: View {
             MenuBarPreview(content: content, scale: min(0.82, (geometry.size.width - 8) / max(width, 1)))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(height: 25)
+        .frame(height: 32)
         .background(.token(Theme.control), in: RoundedRectangle(cornerRadius: 6))
     }
 }

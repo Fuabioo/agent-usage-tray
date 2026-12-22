@@ -13,15 +13,15 @@ enum MenuBarMode: String, CaseIterable, Identifiable {
         switch self {
         case .all: return "Every account"
         case .offPace: return "Off pace only"
-        case .icons: return "Icons"
+        case .icons: return "Icons only"
         }
     }
 
     var detail: String {
         switch self {
-        case .all: return "Glyph, week used, and near-term used tucked below."
-        case .offPace: return "Every glyph keeps its place. Numbers only on yellow or red."
-        case .icons: return "Pace-tinted glyphs only, for a crowded bar."
+        case .all: return "An icon and the percent left today, for each account."
+        case .offPace: return "Every icon. A number only when an account is running low."
+        case .icons: return "Colored icons without numbers. Takes the least room."
         }
     }
 

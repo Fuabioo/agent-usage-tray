@@ -13,7 +13,7 @@
 #sec-settings svg.i { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Window */
-#sec-settings .win { position: relative; width: 540px; height: 430px; display: flex; flex-direction: column; background: var(--au-surface-subtle); border-radius: var(--au-radius-window); box-shadow: var(--au-shadow-popover); overflow: hidden; }
+#sec-settings .win { position: relative; width: 560px; height: 414px; display: flex; flex-direction: column; background: var(--au-surface-subtle); border-radius: var(--au-radius-window); box-shadow: var(--au-shadow-popover); overflow: hidden; }
 #sec-settings .titlebar { position: relative; height: 28px; flex: none; display: flex; align-items: center; justify-content: center; font-weight: 600; }
 #sec-settings .lights { position: absolute; left: var(--au-space-3); display: flex; gap: var(--au-space-2); }
 #sec-settings .lights i { width: 12px; height: 12px; border-radius: var(--au-radius-pill); background: var(--au-control-hover); }
@@ -51,15 +51,13 @@
 #sec-settings .spacer { flex: 1; }
 
 /* Accounts pane */
-#sec-settings .acc { display: grid; grid-template-columns: 184px minmax(0, 1fr); gap: var(--au-space-4); height: 100%; }
+#sec-settings .acc { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: var(--au-space-4); height: 100%; }
 #sec-settings .acc-side { display: flex; flex-direction: column; overflow: hidden; }
 #sec-settings .acc-list { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: var(--au-space-1); list-style: none; }
-#sec-settings .acc-row { display: flex; align-items: center; gap: var(--au-space-2); height: 40px; padding: 0 var(--au-space-2) 0 var(--au-space-1); border-radius: var(--au-radius-sm); cursor: default; }
+#sec-settings .acc-row { display: flex; align-items: center; gap: var(--au-space-2); height: 32px; padding: 0 var(--au-space-2) 0 var(--au-space-1); border-radius: var(--au-radius-sm); cursor: default; }
 #sec-settings .acc-row[aria-selected="true"] { background: var(--au-control-hover); }
 #sec-settings .acc-row .grip { width: 8px; color: var(--au-text-3); cursor: grab; }
-#sec-settings .acc-name { flex: 1; min-width: 0; display: grid; line-height: 1.25; }
-#sec-settings .acc-name b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#sec-settings .acc-name code { color: var(--au-text-2); }
+#sec-settings .acc-name { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #sec-settings .acc-row svg.i { width: 14px; height: 14px; }
 #sec-settings .acc-foot { flex: none; display: flex; align-items: center; gap: 1px; padding: var(--au-space-1); border-top: 1px solid var(--au-stroke-subtle); }
 #sec-settings .acc-foot button { width: 24px; height: 22px; border: 0; border-radius: var(--au-radius-sm); background: none; color: var(--au-text); font: var(--au-size-title)/1 var(--au-font); cursor: pointer; }
@@ -70,12 +68,23 @@
 #sec-settings .form > .lbl { white-space: nowrap; }
 #sec-settings .acc-detail .cap, #sec-settings .switch { white-space: nowrap; }
 #sec-settings .acc-detail .foot { margin-top: auto; display: flex; justify-content: flex-end; }
+#sec-settings .acc-detail .line { white-space: nowrap; }
+#sec-settings .acc-detail .line code { min-width: 0; color: var(--au-text-2); }
+#sec-settings .acc-detail .status { margin: 0; align-items: flex-start; }
+#sec-settings .acc-detail .status > span { flex: 1; min-width: 0; }
+#sec-settings .btn.small { height: 20px; padding: 0 var(--au-space-2); font-size: var(--au-size-caption); }
 #sec-settings .acc-empty { display: grid; place-content: center; text-align: center; color: var(--au-text-2); }
 
 /* Menu bar pane */
-#sec-settings .modes + .cap { margin-top: var(--au-space-3); }
-#sec-settings .mb-preview { height: 92px; border-radius: var(--au-radius-md); background: var(--au-desktop); overflow: hidden; }
-#sec-settings .mb-bar { height: 24px; font-weight: 500; display: flex; align-items: center; justify-content: flex-end; gap: var(--au-space-4); padding: 0 var(--au-space-3); background: var(--au-menubar); }
+#sec-settings .mb-preview { border-radius: var(--au-radius-sm); background: var(--au-desktop); overflow: hidden; }
+#sec-settings .mb-bar { height: 28px; font-weight: 500; display: flex; align-items: center; gap: var(--au-space-4); padding: 0 var(--au-space-3); background: var(--au-menubar); }
+#sec-settings .mb-bar .cap { margin: 0 auto 0 0; font-weight: 400; }
+#sec-settings .mb-pick { margin: var(--au-space-3) 0 0; }
+#sec-settings .legend { margin-top: var(--au-space-3); padding: 10px var(--au-space-3); display: grid; grid-template-columns: 1fr 1fr; gap: 6px var(--au-space-4); font-size: var(--au-size-caption); color: var(--au-text-2); }
+#sec-settings .legend > span { display: flex; align-items: center; gap: var(--au-space-2); }
+#sec-settings .legend b { width: 32px; text-align: right; font-weight: 500; font-size: calc(var(--au-size-caption) + 1px); color: var(--au-text); font-variant-numeric: tabular-nums; }
+#sec-settings .legend b svg { width: 12px; height: 12px; vertical-align: -2px; }
+#sec-settings .legend p { grid-column: 1 / -1; margin: 2px 0 0; padding-top: var(--au-space-2); border-top: 1px solid var(--au-stroke-subtle); }
 #sec-settings [data-pace="surplus"] { --pace: var(--au-surplus); }
 #sec-settings [data-pace="green"] { --pace: var(--au-green); }
 #sec-settings [data-pace="yellow"] { --pace: var(--au-yellow); }
@@ -86,17 +95,14 @@
 #sec-settings .mb-acct { display: inline-flex; align-items: center; gap: var(--au-space-1); height: 22px; }
 #sec-settings .mb-acct > svg.g { color: var(--pace); }
 #sec-settings .mb-acct > svg.clock { width: 9px; height: 9px; flex: none; color: var(--au-text-2); }
-#sec-settings .mb-nums { display: inline-grid; justify-items: end; row-gap: 1px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 0.82; }
-#sec-settings .mb-nums b { font-weight: 500; font-size: calc(var(--au-size-caption) + 1px); color: var(--pace); }
-#sec-settings .mb-nums i { font-style: normal; font-size: calc(var(--au-size-caption) - 1px); color: var(--pace); }
-#sec-settings .modes { display: grid; grid-template-columns: 1.3fr 1fr 0.9fr; gap: var(--au-space-2); margin-top: var(--au-space-3); border: 0; padding: 0; }
-#sec-settings .mode { position: relative; display: grid; align-content: start; gap: var(--au-space-1); padding: var(--au-space-2); cursor: pointer; }
+#sec-settings .mb-num { font-weight: 500; font-size: calc(var(--au-size-caption) + 1px); font-variant-numeric: tabular-nums; color: var(--pace); }
+#sec-settings .modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--au-space-2); margin-top: var(--au-space-1); border: 0; padding: 0; }
+#sec-settings .mode { position: relative; display: grid; align-content: start; gap: var(--au-space-1); padding: 10px; cursor: pointer; }
 #sec-settings .mode input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 #sec-settings .mode:has(input:checked) { border-color: var(--au-accent-text); box-shadow: 0 0 0 1px var(--au-accent-text); }
 #sec-settings .mode:has(input:focus-visible) { outline: 2px solid var(--au-accent-text); outline-offset: 2px; }
-#sec-settings .mode .thumb { height: 30px; display: flex; align-items: center; justify-content: center; border-radius: var(--au-radius-sm); background: var(--au-control); zoom: 0.82; }
+#sec-settings .mode .thumb { height: 39px; display: flex; align-items: center; justify-content: center; border-radius: var(--au-radius-sm); background: var(--au-control); zoom: 0.82; }
 #sec-settings .mode > b { font-weight: 600; }
-#sec-settings .mode .thumb .mb-nums { row-gap: 3px; }
 #sec-settings .mode small { font-size: var(--au-size-caption); color: var(--au-text-2); line-height: 1.3; }
 
 /* General pane */
@@ -106,7 +112,7 @@
 #sec-settings .gen hr { grid-column: 1 / -1; width: 100%; border: 0; border-top: 1px solid var(--au-stroke-subtle); margin: 0; }
 #sec-settings .stepper { display: inline-flex; align-items: center; gap: var(--au-space-2); }
 #sec-settings .stepper .btn { width: 24px; padding: 0; }
-#sec-settings .stepper output { min-width: 84px; text-align: center; font-variant-numeric: tabular-nums; }
+#sec-settings .stepper output { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; }
 
 /* Sheets and dialogs */
 #sec-settings .scrim { position: absolute; inset: 0; display: grid; place-items: start center; padding-top: 44px; background: var(--au-scrim); }
@@ -165,25 +171,25 @@
   <div class="pane" role="tabpanel" data-panel="general">
     <div class="gen">
       <div class="box"><div class="form">
-        <span class="lbl">Work days</span>
+        <span class="lbl">Work week</span>
         <div>
-          <span class="stepper"><button type="button" class="btn" data-step="-1" aria-label="Fewer work days">&minus;</button><output data-f="days">4 work days</output><button type="button" class="btn" data-step="1" aria-label="More work days">+</button></span>
-          <p class="cap" data-f="budget">Pace spreads each weekly limit over them: 25% per day.</p>
+          <span class="stepper"><button type="button" class="btn" data-step="-1" aria-label="Fewer days">&minus;</button><output data-f="days">4 days</output><button type="button" class="btn" data-step="1" aria-label="More days">+</button></span>
+          <p class="cap" data-f="budget">A weekly limit is spread over these days: 25% a day.</p>
         </div>
         <hr>
         <span class="lbl">Startup</span>
         <div class="line"><label class="switch"><input type="checkbox" role="switch" checked>Open Agent Usage at login</label></div>
       </div></div>
       <div class="box"><div class="form">
-        <span class="lbl">Command line</span>
+        <span class="lbl">Terminal</span>
         <div>
-          <p class="status"><svg class="i" aria-hidden="true"><use href="#sset-ok"/></svg><span><b><code>agent-usage</code> is on your PATH</b><br><code>/opt/homebrew/bin/agent-usage</code> points to this app.</span></p>
+          <p class="status"><svg class="i" aria-hidden="true"><use href="#sset-ok"/></svg><span><b><code>agent-usage</code> works in your terminal</b><br>Installed at <code>/opt/homebrew/bin/agent-usage</code>.</span></p>
         </div>
         <hr>
-        <span class="lbl">Config file</span>
+        <span class="lbl">Settings file</span>
         <div>
           <div class="line"><code>~/.config/agent-usage/config.json</code><span class="spacer"></span><button type="button" class="btn">Show in Finder</button></div>
-          <p class="cap">Accounts and work days live here. Only the command line writes it; Settings goes through it.</p>
+          <p class="cap">Holds your accounts and work week.</p>
         </div>
       </div></div>
     </div>
@@ -207,9 +213,11 @@
           <span class="lbl">Short name</span>
           <div><input type="text" class="mono" data-f="name" aria-label="Short name" spellcheck="false"><p class="cap" data-f="hint"></p></div>
           <span class="lbl">Login</span>
-          <div><div class="line" data-f="login"></div><p class="cap" data-f="dir"></p><p class="status" data-f="health"></p></div>
+          <div class="line" data-f="login"></div>
+          <span class="lbl">Status</span>
+          <div class="line"><p class="status" data-f="health"></p></div>
           <span class="lbl">Menu bar</span>
-          <div class="line"><label class="switch"><input type="checkbox" role="switch" data-f="show">Show in menu bar</label></div>
+          <div class="line"><label class="switch"><input type="checkbox" role="switch" data-f="show">Show this account</label></div>
         </div>
         <div class="foot"><button type="button" class="btn" data-act="remove">Stop tracking&hellip;</button></div>
       </div>
@@ -217,13 +225,20 @@
   </div>
 
   <div class="pane" role="tabpanel" data-panel="menubar">
-    <div class="mb-preview"><div class="mb-bar"><span data-f="preview"></span><span>Mon 21 Dec&ensp;5:10 pm</span></div></div>
+    <div class="mb-preview"><div class="mb-bar"><span class="cap">Preview</span><span data-f="preview"></span><span>Mon 21 Dec&ensp;5:10 pm</span></div></div>
+    <p class="cap mb-pick">Show in the menu bar</p>
     <fieldset class="modes">
-      <label class="mode box"><input type="radio" value="all" checked><span class="thumb" data-thumb="all"></span><b>Every account</b><small>Glyph, week used, and near-term used tucked below.</small></label>
-      <label class="mode box"><input type="radio" value="off-pace"><span class="thumb" data-thumb="off-pace"></span><b>Off pace only</b><small>Every glyph keeps its place. Numbers only on yellow or red.</small></label>
-      <label class="mode box"><input type="radio" value="icons"><span class="thumb" data-thumb="icons"></span><b>Icons</b><small>Pace-tinted glyphs only, for a crowded bar.</small></label>
+      <label class="mode box"><input type="radio" value="all" checked><span class="thumb" data-thumb="all"></span><b>Every account</b><small>An icon and the percent left today, for each account.</small></label>
+      <label class="mode box"><input type="radio" value="off-pace"><span class="thumb" data-thumb="off-pace"></span><b>Off pace only</b><small>Every icon. A number only when an account is running low.</small></label>
+      <label class="mode box"><input type="radio" value="icons"><span class="thumb" data-thumb="icons"></span><b>Icons only</b><small>Colored icons without numbers. Takes the least room.</small></label>
     </fieldset>
-    <p class="cap">Color is pace: headroom left today. A small clock marks a cached account. Order follows the Accounts pane.</p>
+    <div class="legend box">
+      <span><b>58%</b>Left today</span>
+      <span><b><svg class="i" aria-hidden="true"><use href="#sset-wait"/></svg></b>Stale: it could not refresh</span>
+      <span><b>&minus;5%</b>Over today's pace</span>
+      <span><b>&ndash;</b>Signed out, or no reading</span>
+      <p>Color shows pace. Accounts keep the order of the Accounts pane.</p>
+    </div>
   </div>
 
   <div class="scrim" hidden>
@@ -255,7 +270,7 @@
 <div class="grid">
   <figure>
     <div class="stage" data-theme="light" data-win="accounts"></div>
-    <figcaption><b>Accounts, light.</b> Live mock: click a tab, or focus one and press the arrow keys. In the list, arrows select and Option+arrows reorder. Plus, minus and the menu bar switch work; a name commits on Return or blur.</figcaption>
+    <figcaption><b>Accounts, light.</b> Live mock: click a tab, or focus one and press the arrow keys. In the list, arrows select and Option+arrows reorder. Plus, minus and the menu bar switch work; a name commits on Return or blur. A row is the icon and the name; the short name and the folder are in the detail only.</figcaption>
   </figure>
   <figure>
     <div class="stage" data-theme="dark" data-win="accounts"></div>
@@ -263,11 +278,11 @@
   </figure>
   <figure>
     <div class="stage" data-theme="light" data-win="menubar"></div>
-    <figcaption><b>Menu bar, light.</b> The three modes of the Menu bar section as picture cards, drawn with the real readings. The strip on top is the live preview.</figcaption>
+    <figcaption><b>Menu bar, light.</b> A strip of menu bar previews the chosen mode. The three modes are equal picture cards, drawn with the real readings: one number per account, the percent left today. The key below says what each mark means.</figcaption>
   </figure>
   <figure>
     <div class="stage" data-theme="light" data-win="general"></div>
-    <figcaption><b>General, light.</b> Work days, launch at login and the command line link. A healthy link shows no button.</figcaption>
+    <figcaption><b>General, light.</b> The work week, launch at login, the terminal command and the settings file. A healthy link shows no button.</figcaption>
   </figure>
 </div>
 
@@ -285,7 +300,7 @@
       </div>
       <div class="form">
         <span class="lbl">Name</span><div><input type="text" aria-label="Name" value="Personal"></div>
-        <span class="lbl">Short name</span><div><input type="text" class="mono" aria-label="Short name" value="personal"><p class="cap">Terminal: <code>agent-usage personal</code></p></div>
+        <span class="lbl">Short name</span><div><input type="text" class="mono" aria-label="Short name" value="personal"><p class="cap">In the terminal: <code>agent-usage personal</code></p></div>
       </div>
       <div class="foot"><button type="button" class="btn">Choose folder&hellip;</button><span class="spacer"></span><button type="button" class="btn">Cancel</button><button type="button" class="btn primary">Add</button></div>
     </div></div>
@@ -297,7 +312,7 @@
       <div class="found box"><label><input type="radio" name="sset-flow-2" checked><svg class="g" aria-hidden="true"><use href="#sset-claude-alt"/></svg><span><b>Claude Code</b><code>~/clients/acme/.claude</code></span><em>Signed in</em></label></div>
       <div class="form">
         <span class="lbl">Name</span><div><input type="text" aria-label="Name" value="Acme"></div>
-        <span class="lbl">Short name</span><div><input type="text" class="mono" aria-label="Short name" value="acme"><p class="cap">Terminal: <code>agent-usage acme</code></p></div>
+        <span class="lbl">Short name</span><div><input type="text" class="mono" aria-label="Short name" value="acme"><p class="cap">In the terminal: <code>agent-usage acme</code></p></div>
       </div>
       <div class="foot"><button type="button" class="btn">Choose folder&hellip;</button><span class="spacer"></span><button type="button" class="btn">Cancel</button><button type="button" class="btn primary">Add</button></div>
     </div></div>
@@ -306,10 +321,10 @@
   <figure>
     <div class="stage boxed"><div class="stack">
       <div class="box"><ul class="acc-list">
-        <li class="acc-row"><svg class="i grip" aria-hidden="true"><use href="#sset-grip"/></svg><svg class="g" aria-hidden="true"><use href="#sset-codex"/></svg><span class="acc-name"><b>Codex</b><code>codex</code></span></li>
-        <li class="acc-row" aria-selected="true"><svg class="i grip" aria-hidden="true"><use href="#sset-grip"/></svg><svg class="g" aria-hidden="true"><use href="#sset-claude-alt"/></svg><span class="acc-name"><b>Personal</b><code>personal</code></span><svg class="i" aria-hidden="true"><use href="#sset-wait"/></svg></li>
+        <li class="acc-row"><svg class="i grip" aria-hidden="true"><use href="#sset-grip"/></svg><svg class="g" aria-hidden="true"><use href="#sset-codex"/></svg><span class="acc-name">Codex</span></li>
+        <li class="acc-row" aria-selected="true"><svg class="i grip" aria-hidden="true"><use href="#sset-grip"/></svg><svg class="g" aria-hidden="true"><use href="#sset-claude-alt"/></svg><span class="acc-name">Personal</span><svg class="i" aria-hidden="true"><use href="#sset-wait"/></svg></li>
       </ul></div>
-      <p class="status"><svg class="i" aria-hidden="true"><use href="#sset-wait"/></svg><span><b>Reading for the first time&hellip;</b><br>No numbers are shown until a live reading arrives.</span></p>
+      <p class="status"><svg class="i" aria-hidden="true"><use href="#sset-wait"/></svg><span><b>Reading&hellip;</b></span></p>
     </div></div>
     <figcaption><b>2. Added.</b> Settings runs <code>agent-usage add personal ~/.claude-personal</code>. The row is appended and selected, with no numbers until its own first reading.</figcaption>
   </figure>
@@ -339,36 +354,34 @@
     <figcaption><b>Duplicate name.</b> The CLI owns the name rules. Settings calls it on Return, blur or Add and shows its message as is. The same goes for reserved words.</figcaption>
   </figure>
   <figure>
-    <div class="stage boxed"><div class="stack"><div class="box" style="padding: var(--au-space-4)"><div class="form">
+    <div class="stage boxed"><div class="stack"><div class="box acc-detail"><div class="form">
       <span class="lbl">Login</span>
-      <div>
-        <div class="line"><svg class="g" aria-hidden="true"><use href="#sset-claude-alt"/></svg>Claude Code</div>
-        <p class="cap"><code>~/.claude-personal</code></p>
-        <p class="status"><svg class="i" aria-hidden="true"><use href="#sset-warn"/></svg><span><b>Signed out</b><br>No numbers are shown until it signs in again.</span></p>
-      </div>
-    </div><div class="cmd"><code>CLAUDE_CONFIG_DIR=~/.claude-personal claude</code><button type="button" class="btn">Copy</button></div></div></div></div>
-    <figcaption><b>Signed out.</b> The row gets the warning mark and shows no numbers anywhere until it signs in again. The fix is one copied command for that folder.</figcaption>
+      <div class="line"><svg class="g" aria-hidden="true"><use href="#sset-claude-alt"/></svg>Claude Code <code>~/.claude-personal</code></div>
+      <span class="lbl">Status</span>
+      <div class="line"><p class="status"><svg class="i" aria-hidden="true"><use href="#sset-warn"/></svg><span><b>Signed out</b><br>Run this, then retry:</span><button type="button" class="btn small">Retry</button></p></div>
+    </div><div class="cmd" style="margin-top:0"><code>CLAUDE_CONFIG_DIR=~/.claude-personal claude auth login</code><button type="button" class="btn">Copy</button></div></div></div></div>
+    <figcaption><b>Signed out.</b> The row gets the warning mark and shows no numbers anywhere until it signs in again. The fix is one copied command for that folder, then Retry, which reads that account alone. Retry also shows on a stale or failed reading, and not during a rate limit.</figcaption>
   </figure>
   <figure>
     <div class="stage boxed"><div class="stack">
       <div class="banner"><svg class="i" aria-hidden="true"><use href="#sset-warn"/></svg><div><p><b>The config file cannot be read</b></p><p class="cap">Line 12: unknown key "colour". Nothing was changed. Settings are locked until the file is fixed.</p><div class="foot" style="display:flex; gap: var(--au-space-2); margin-top: var(--au-space-2)"><button type="button" class="btn">Open file</button><button type="button" class="btn">Refresh</button></div></div></div>
-      <div class="box locked" aria-hidden="true"><ul class="acc-list"><li class="acc-row"><svg class="i grip"><use href="#sset-grip"/></svg><svg class="g"><use href="#sset-claude"/></svg><span class="acc-name"><b>Claude Code</b><code>claude</code></span></li></ul></div>
+      <div class="box locked" aria-hidden="true"><ul class="acc-list"><li class="acc-row"><svg class="i grip"><use href="#sset-grip"/></svg><svg class="g"><use href="#sset-claude"/></svg><span class="acc-name">Claude Code</span></li></ul></div>
     </div></div>
     <figcaption><b>Config file unreadable.</b> A banner above every pane. The app never overwrites a file it could not parse, so all controls lock.</figcaption>
   </figure>
   <figure>
     <div class="stage boxed"><div class="sheet">
       <h4>Stop tracking Personal?</h4>
-      <p class="cap">Agent Usage will stop reading this account and forget its cached numbers. The login in <code>~/.claude-personal</code> is not touched: it stays signed in, and you can add it back at any time.</p>
+      <p class="cap">Agent Usage will stop reading this account and forget its numbers. The login in <code>~/.claude-personal</code> is not touched: it stays signed in, and you can add it back at any time.</p>
       <div class="foot"><span class="spacer"></span><button type="button" class="btn">Cancel</button><button type="button" class="btn primary">Stop tracking</button></div>
     </div></div>
     <figcaption><b>Remove.</b> The verb is "stop tracking", and the dialog says the login survives. It then shows up again under Add.</figcaption>
   </figure>
   <figure>
     <div class="stage boxed"><div class="stack">
-      <div class="box" style="padding: var(--au-space-3)"><div class="line"><p class="status" style="margin:0"><svg class="i" aria-hidden="true"><use href="#sset-warn"/></svg><span><b><code>agent-usage</code> is not on your PATH</b><br>Install links it at <code>~/.local/bin/agent-usage</code>.</span></p><span class="spacer"></span><button type="button" class="btn primary">Install</button></div></div>
-      <div class="box" style="padding: var(--au-space-3)"><div class="line"><p class="status" style="margin:0"><svg class="i" aria-hidden="true"><use href="#sset-warn"/></svg><span><b>The link is broken</b><br><code>~/.local/bin/agent-usage</code> points to an app that moved.</span></p><span class="spacer"></span><button type="button" class="btn primary">Repair</button></div></div>
-      <div class="box" style="padding: var(--au-space-3)"><p class="status" style="margin:0"><svg class="i" aria-hidden="true"><use href="#sset-warn"/></svg><span><b>Another copy comes first on PATH</b><br><code>~/.cargo/bin/agent-usage</code> is not ours, so it is only reported.</span></p></div>
+      <div class="box" style="padding: var(--au-space-3)"><div class="line"><p class="status" style="margin:0"><svg class="i" aria-hidden="true"><use href="#sset-warn"/></svg><span><b><code>agent-usage</code> is not in your terminal yet</b><br>Install puts it at <code>~/.local/bin/agent-usage</code>.</span></p><span class="spacer"></span><button type="button" class="btn primary">Install</button></div></div>
+      <div class="box" style="padding: var(--au-space-3)"><div class="line"><p class="status" style="margin:0"><svg class="i" aria-hidden="true"><use href="#sset-warn"/></svg><span><b><code>agent-usage</code> stopped working</b><br><code>~/.local/bin/agent-usage</code> points to an app that moved.</span></p><span class="spacer"></span><button type="button" class="btn primary">Repair</button></div></div>
+      <div class="box" style="padding: var(--au-space-3)"><p class="status" style="margin:0"><svg class="i" aria-hidden="true"><use href="#sset-warn"/></svg><span><b>Another <code>agent-usage</code> runs instead</b><br>It is at <code>~/.cargo/bin/agent-usage</code>. Agent Usage did not put it there, so it leaves it alone.</span></p></div>
     </div></div>
     <figcaption><b>Command line link.</b> Homebrew makes the link at <code>/opt/homebrew/bin</code>. Settings only makes or repairs its own, at <code>~/.local/bin</code>, on a click. It never replaces a file it did not make.</figcaption>
   </figure>
@@ -379,10 +392,10 @@
   <thead><tr><th>Today</th><th>Verdict</th><th>What happens</th></tr></thead>
   <tbody>
     <tr><td>Menu bar shows, seven radio rows</td><td>Keep, fewer</td><td>Three picture cards with a live preview, in the Menu bar pane.</td></tr>
-    <tr><td>Selected agent chooser</td><td>Delete</td><td>Every account plus "Show in menu bar" switched off on the others does the same.</td></tr>
+    <tr><td>Selected agent chooser</td><td>Delete</td><td>Every account plus "Show this account" switched off on the others does the same.</td></tr>
     <tr><td>Appearance: System, Light, Dark</td><td>Delete</td><td>The app follows macOS. See the choice below.</td></tr>
     <tr><td>Work days</td><td>Keep</td><td>General pane. Moves to the config file so the CLI computes the same pace.</td></tr>
-    <tr><td>Agents on/off list</td><td>Keep, merged</td><td>Now "Show in menu bar" on each account. The popover and the CLI always show every tracked account.</td></tr>
+    <tr><td>Agents on/off list</td><td>Keep, merged</td><td>Now "Show this account" on each account. The popover and the CLI always show every tracked account.</td></tr>
     <tr><td>"via Anthropic OAuth usage API" caption</td><td>Delete</td><td>Not a setting. The login folder says where numbers come from.</td></tr>
     <tr><td>Account label</td><td>Keep</td><td>Name, plus a new Short name for the CLI.</td></tr>
     <tr><td>Account config dir, typed</td><td>Automate</td><td>Discovered. Choose folder is the fallback.</td></tr>
@@ -410,7 +423,7 @@
 }</pre>
 <ul class="tight">
   <li><b>The CLI is the only writer and the only place the name rules live.</b> Settings calls <code>add</code>, <code>remove</code>, <code>rename &lt;old&gt; &lt;new&gt; --label</code>, <code>config order</code> and <code>config work_days</code>, each with <code>--json</code>, and shows a refusal inline.</li>
-  <li><b>Stay in the app (UserDefaults):</b> menu bar mode and "Show in menu bar" per account. Launch at login is system state.</li>
+  <li><b>Stay in the app (UserDefaults):</b> menu bar mode and "Show this account" per account. Launch at login is system state.</li>
   <li><b>Discovery:</b> <code>agent-usage add --json</code> with no name returns <code>found[]</code>: agent, folder, suggested name and <code>signed_in</code>.</li>
   <li><b>Health:</b> <code>accounts[].health</code> in the JSON output drives the row mark and the Login line.</li>
   <li><b>Cache and history are keyed by agent plus folder,</b> so a rename keeps them and can never attach numbers to another account.</li>
@@ -428,14 +441,14 @@
   const AGENT = { claude: "Claude Code", codex: "Codex" };
   const TITLE = { general: "General", accounts: "Accounts", menubar: "Menu bar" };
   const HEALTH = {
-    live: ["ok", "Signed in", "Last read 5:10 pm."],
-    cached: ["wait", "Cached", "Could not refresh. Last read 1:15 am."],
-    fresh: ["wait", "Reading for the first time\u2026", "No numbers until a live reading arrives."],
+    live: ["ok", "Signed in", "Read 5:10 pm."],
+    stale: ["wait", "Stale \u00b7 16h old", "The last refresh failed."],
+    fresh: ["wait", "Reading\u2026", ""],
   };
   const seed = () => [
-    { name: "claude", label: "Claude Code", agent: "claude", glyph: "claude", dir: "~/.claude", weekly: 42, near: 6, pace: "green", nearPace: "green", health: "live", inBar: true },
-    { name: "codex", label: "Codex", agent: "codex", glyph: "codex", dir: "~/.codex", weekly: 55, near: 11, pace: "red", nearPace: "green", health: "live", inBar: true },
-    { name: "personal", label: "Personal", agent: "claude", glyph: "claude-alt", dir: "~/.claude-personal", weekly: 22, near: 20, pace: "none", nearPace: "none", health: "cached", inBar: true },
+    { name: "claude", label: "Claude Code", agent: "claude", glyph: "claude", dir: "~/.claude", left: 58, pace: "green", health: "live", inBar: true },
+    { name: "codex", label: "Codex", agent: "codex", glyph: "codex", dir: "~/.codex", left: -5, pace: "red", health: "live", inBar: true },
+    { name: "personal", label: "Personal", agent: "claude", glyph: "claude-alt", dir: "~/.claude-personal", left: 22, pace: "none", health: "stale", inBar: true },
   ];
   const el = (tag, cls, text) => {
     const node = document.createElement(tag);
@@ -462,14 +475,10 @@
       part.dataset.pace = account.pace;
       part.append(icon(account.glyph, "g"));
       const offPace = account.pace === "red" || account.pace === "yellow";
-      if (account.weekly !== null && mode !== "icons" && (mode === "all" || offPace)) {
-        const nums = el("span", "mb-nums");
-        const near = el("i", "", `${account.near}%`);
-        near.dataset.pace = account.nearPace;
-        nums.append(el("b", "", `${account.weekly}%`), near);
-        part.append(nums);
+      if (account.left !== null && mode !== "icons" && (mode === "all" || offPace)) {
+        part.append(el("span", "mb-num", `${account.left < 0 ? "\u2212" : ""}${Math.abs(account.left)}%`));
       }
-      if (account.health === "cached") part.append(icon("clock", "clock", "cached"));
+      if (account.health === "stale") part.append(icon("clock", "clock", "stale"));
       return part;
     }));
     return item;
@@ -518,7 +527,7 @@
       input.setAttribute("aria-invalid", Boolean(problem));
       hint.classList.toggle("err", Boolean(problem));
       hint.style.whiteSpace = problem ? "normal" : "";
-      hint.replaceChildren(...(problem ? [problem] : ["Terminal: ", el("code", "", `agent-usage ${name}`)]));
+      hint.replaceChildren(...(problem ? [problem] : ["In the terminal: ", el("code", "", `agent-usage ${name}`)]));
     };
 
     const list = $(".acc-list");
@@ -528,9 +537,7 @@
         row.id = `sset-row-${index}-${at}`;
         row.setAttribute("role", "option");
         row.setAttribute("aria-selected", at === state.selected);
-        const name = el("span", "acc-name");
-        name.append(el("b", "", account.label), el("code", "", account.name));
-        row.append(icon("grip", "i grip"), icon(account.glyph, "g"), name);
+        row.append(icon("grip", "i grip"), icon(account.glyph, "g"), el("span", "acc-name", account.label));
         if (!account.inBar) row.append(icon("eyeoff", "i", "Not in the menu bar"));
         else if (account.health !== "live") row.append(icon(HEALTH[account.health][0], "i", HEALTH[account.health][1]));
         row.addEventListener("click", () => { state.selected = at; render(); });
@@ -549,12 +556,19 @@
       label.value = account.label;
       name.value = account.name;
       setHint($('[data-f="hint"]'), name, account.name, "");
-      $('[data-f="login"]').replaceChildren(icon(account.glyph, "g"), AGENT[account.agent]);
-      $('[data-f="dir"]').replaceChildren(el("code", "", account.dir));
+      $('[data-f="login"]').replaceChildren(icon(account.glyph, "g"), AGENT[account.agent], el("code", "", account.dir));
       const [mark, title, detail] = HEALTH[account.health];
       const text = el("span");
-      text.append(el("b", "", title), el("br"), detail);
-      $('[data-f="health"]').replaceChildren(icon(mark, "i"), text);
+      text.append(el("b", "", title));
+      if (detail) text.append(el("br"), detail);
+      const health = [icon(mark, "i"), text];
+      if (account.health === "stale") {
+        const retry = el("button", "btn small", "Retry");
+        retry.type = "button";
+        retry.addEventListener("click", () => { account.health = "live"; account.pace = "green"; render(); });
+        health.push(retry);
+      }
+      $('[data-f="health"]').replaceChildren(...health);
       $('[data-f="show"]').checked = account.inBar;
     };
     const renderMenuBar = () => {
@@ -605,8 +619,8 @@
     });
 
     const renderDays = () => {
-      $('[data-f="days"]').textContent = `${state.days} work day${state.days === 1 ? "" : "s"}`;
-      $('[data-f="budget"]').textContent = `Pace spreads each weekly limit over them: ${Math.round(100 / state.days)}% per day.`;
+      $('[data-f="days"]').textContent = `${state.days} day${state.days === 1 ? "" : "s"}`;
+      $('[data-f="budget"]').textContent = `A weekly limit is spread over these days: ${Math.round(100 / state.days)}% a day.`;
     };
     win.querySelectorAll("[data-step]").forEach((button) => button.addEventListener("click", () => {
       state.days = Math.min(7, Math.max(1, state.days + Number(button.dataset.step)));
@@ -630,7 +644,7 @@
         const account = state.accounts[state.selected];
         $('[data-f="rm-title"]').textContent = `Stop tracking ${account.label}?`;
         $('[data-f="rm-body"]').replaceChildren(
-          "Agent Usage will stop reading this account and forget its cached numbers. The login in ",
+          "Agent Usage will stop reading this account and forget its numbers. The login in ",
           el("code", "", account.dir), " is not touched: it stays signed in, and you can add it back at any time.");
       }
       const first = scrim.querySelector(`[data-dlg="${name}"] :is(input[type="text"], .btn):not([hidden])`);
@@ -653,7 +667,7 @@
         const problem = cliNameError(input.value.trim(), null);
         setHint($('[data-f="new-hint"]'), input, input.value.trim(), problem);
         if (problem) { input.focus(); return; }
-        state.accounts.push({ name: input.value.trim(), label: $('[data-f="new-label"]').value || "Work", agent: "claude", glyph: "claude-alt", dir: "~/.claude-work", weekly: null, near: null, pace: "none", nearPace: "none", health: "fresh", inBar: true });
+        state.accounts.push({ name: input.value.trim(), label: $('[data-f="new-label"]').value || "Work", agent: "claude", glyph: "claude-alt", dir: "~/.claude-work", left: null, pace: "none", health: "fresh", inBar: true });
         state.workTracked = true;
         state.selected = state.accounts.length - 1;
         closeDialog();

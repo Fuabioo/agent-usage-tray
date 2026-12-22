@@ -38,7 +38,7 @@ final class SettingsNavigation: ObservableObject {
 
 /// The Settings window: three toolbar tabs of one fixed size.
 final class SettingsWindowController {
-    static let paneSize = NSSize(width: 540, height: 350)
+    static let paneSize = NSSize(width: 560, height: 326)
 
     private let store: UsageStore
     private let settings: AppSettings
