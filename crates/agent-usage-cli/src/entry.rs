@@ -36,6 +36,9 @@ pub struct Entry {
     /// Why there is no live reading, when the cause is known and is not a missing login.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub problem: Option<Problem>,
+    /// The shell command that signs this account in, when its login is missing or refused.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sign_in: Option<String>,
 
     /// The summary without the projection, for the single-account view.
     #[serde(skip)]
@@ -93,6 +96,9 @@ pub struct Burn {
 pub struct Problem {
     pub kind: &'static str,
     pub message: String,
+    /// When the source is asked again after a rate limit.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub retry_at: Option<Stamp>,
 }
 
 /// A percentage, serialized to two decimals and as an integer when whole.
@@ -191,6 +197,7 @@ impl Entry {
             near: None,
             burn: None,
             problem: None,
+            sign_in: None,
             headline: String::new(),
             notes: Vec::new(),
         };
@@ -285,6 +292,9 @@ impl Entry {
                         format!("No reading: {}", phrase::cause(&cause, clock))
                     }
                 };
+                if matches!(cause, UsageError::SignedOut | UsageError::Unauthorized) {
+                    entry.sign_in = Some(command);
+                }
                 entry.headline = entry.summary.clone();
                 entry.notes.push(entry.summary.clone());
             }
@@ -303,13 +313,17 @@ fn problem<Tz: TimeZone>(cause: &UsageError, clock: &Clock<Tz>) -> Problem
 where
     Tz::Offset: std::fmt::Display,
 {
-    let detail = match cause {
-        UsageError::RateLimited(_) => phrase::sentence(&phrase::cause(cause, clock)),
-        other => other.to_string(),
+    let (message, retry_at) = match cause {
+        UsageError::RateLimited(secs) => (
+            phrase::sentence(&phrase::cause(cause, clock)),
+            Some(Stamp(phrase::retry_at(*secs, clock.now))),
+        ),
+        other => (other.to_string(), None),
     };
     Problem {
         kind: cause.kind(),
-        message: detail,
+        message,
+        retry_at,
     }
 }
 
@@ -473,7 +487,11 @@ pub mod tests {
                 "health": "cached", "read_at": "2026-12-21T07:15:00Z",
                 "week": {"used_pct": 22, "resets_at": "2026-12-25T16:59:00Z"},
                 "near": {"kind": "session", "used_pct": 20},
-                "problem": {"kind": "rate_limited", "message": "Rate limited, next try 5:25 pm"}
+                "problem": {
+                    "kind": "rate_limited",
+                    "message": "Rate limited, next try 5:25 pm",
+                    "retry_at": "2026-12-21T23:25:00Z"
+                }
             })
         );
     }
@@ -490,7 +508,8 @@ pub mod tests {
                 "name": "personal", "agent": "claude", "label": "Personal",
                 "verdict": "error",
                 "summary": "Signed out. Sign in: CLAUDE_CONFIG_DIR=~/.claude-personal claude auth login",
-                "health": "missing"
+                "health": "missing",
+                "sign_in": "CLAUDE_CONFIG_DIR=~/.claude-personal claude auth login"
             })
         );
         let expired = json(&entry(
@@ -499,6 +518,7 @@ pub mod tests {
             Reading::None(UsageError::Unauthorized),
         ));
         assert_eq!(expired["health"], "expired");
+        assert_eq!(expired["sign_in"], "codex login");
         assert_eq!(
             expired["summary"],
             "Signed out, login expired. Sign in: codex login"

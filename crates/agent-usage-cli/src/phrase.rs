@@ -126,6 +126,11 @@ where
     })
 }
 
+/// When a source that asked for `secs` of quiet is asked again, at most a day away.
+pub fn retry_at(secs: u64, now: DateTime<Utc>) -> DateTime<Utc> {
+    now + Duration::seconds(i64::try_from(secs).unwrap_or(0).min(86_400))
+}
+
 /// Why there is no live reading, to follow a colon.
 pub fn cause<Tz: TimeZone>(cause: &UsageError, clock: &Clock<Tz>) -> String
 where
@@ -133,8 +138,10 @@ where
 {
     match cause {
         UsageError::RateLimited(secs) => {
-            let wait = Duration::seconds(i64::try_from(*secs).unwrap_or(0).min(86_400));
-            format!("rate limited, next try {}", clock.short(clock.now + wait))
+            format!(
+                "rate limited, next try {}",
+                clock.short(retry_at(*secs, clock.now))
+            )
         }
         UsageError::Network(_) => "network error".into(),
         UsageError::Parse(_) => "unexpected answer".into(),
