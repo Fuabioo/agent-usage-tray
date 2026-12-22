@@ -70,6 +70,23 @@ import Testing
                                           near: Sample.session(100, .red)))]))
         try await popover("no-accounts", StubCLI([]))
 
+        // Long labels, an old reading without a time, and every kind of warning line.
+        var untimed = Sample.personalCached
+        untimed.readAt = nil
+        let long = Sample.cli([
+            (TrackedAccount(name: "acme", agent: "claude", dir: "~/.claude-acme",
+                            label: "Acme Corporation client workspace"), Sample.codexOver),
+            (TrackedAccount(name: "studio", agent: "codex", dir: "~/.codex-studio",
+                            label: "Design studio shared Codex seat"), untimed),
+            (Sample.work, Sample.live(.tight, left: 40, .green, used: 35, resets: 80,
+                                      near: Sample.session(85, .red))),
+            (Sample.codex, Sample.live(.tight, left: 24, .green, used: 26, day: 2, resets: 100,
+                                       near: Sample.last5h(26, .red), burn: .init(pctPerDay: 31))),
+            (Sample.client, Sample.live(.out, left: -25, .red, used: 100, resets: 30, near: Sample.last5h(9))),
+        ])
+        try await popover("long", long)
+        try await popover("long-open", long, opened: .row(Sample.codex.id))
+
         let broken = Sample.normal()
         broken.configError = CLIError(kind: .config, message: "unknown key \"colour\"",
                                       path: "~/.config/agent-usage/config.json", line: 12)
@@ -161,6 +178,11 @@ import Testing
         let signedOut = try await loadedStore(Sample.cli([
             (Sample.claude, Sample.claudeLive), (Sample.personal, Sample.personalSignedOut)])).rows
         try menuBar("signed-out", MenuBarContent(rows: signedOut, mode: .all))
+        let usedUp = try await loadedStore(Sample.cli([
+            (Sample.claude, Sample.live(.out, left: -25, .red, used: 100, resets: 30, near: Sample.last5h(9))),
+            (Sample.work, Sample.live(.tight, left: 8, .yellow, used: 67, resets: 44.8, near: Sample.session(38))),
+            (Sample.codex, Sample.codexLimited)])).rows
+        try menuBar("used-up", MenuBarContent(rows: usedUp, mode: .all))
         try menuBar("empty", MenuBarContent(rows: [], mode: .all))
         try menuBar("error", MenuBarContent(rows: [], mode: .all, isBlocked: true))
     }

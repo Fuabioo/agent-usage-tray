@@ -30,7 +30,7 @@ struct PopoverView: View {
         VStack(spacing: 0) {
             HeadlineView(
                 headline: Headline(rows: rows, blockingError: store.blockingError,
-                                   hasConfig: store.config != nil),
+                                   hasConfig: store.config != nil, now: store.now),
                 isPolling: store.isPolling,
                 onRefresh: { store.refresh(fresh: true) },
                 onSettings: { onOpenSettings(.lastPane) })
@@ -114,7 +114,7 @@ private struct HeadlineView: View {
                     }
                     Text(headline.text).font(Theme.title)
                 }
-                if let detail = headline.detail {
+                if let detail = headline.wrappingDetail {
                     Text(detail)
                         .font(Theme.caption)
                         .foregroundStyle(.token(Theme.text2))
@@ -128,7 +128,7 @@ private struct HeadlineView: View {
                     .buttonStyle(IconButtonStyle())
                     .keyboardShortcut("r", modifiers: .command)
                     .disabled(isPolling)
-                    .help("Refresh all (⌘R)")
+                    .help("Refresh (⌘R)")
                     .accessibilityLabel(isPolling ? "Refreshing" : "Refresh all accounts")
                 Button(action: onSettings) { Image(systemName: "gearshape") }
                     .buttonStyle(IconButtonStyle())
@@ -188,11 +188,11 @@ private struct AccountRowView: View {
             } else {
                 summary
             }
-            if let note = RowNote(row, now: now, isPolling: isPolling) {
+            if let note = RowNote(row, isPolling: isPolling) {
                 noteLine(note)
             }
-            if isOpen, let reading = row.numbers {
-                DetailView(row: row, reading: reading, budget: budget, now: now, onRefresh: onRefresh)
+            if isOpen, row.numbers != nil {
+                DetailView(facts: RowFact.facts(for: row, budget: budget, now: now))
                     .padding(EdgeInsets(top: 0, leading: Self.indent, bottom: 12, trailing: 12))
             }
         }
@@ -215,7 +215,8 @@ private struct AccountRowView: View {
             }
             if let reading = row.numbers {
                 Group {
-                    PaceMeter(reading: reading, workDays: budget.days, tone: tone)
+                    WeekBar(usedPct: reading.week?.usedPct ?? 0, workDays: budget.days,
+                            tone: tone, isStale: row.live == nil)
                     HStack(spacing: 8) {
                         Text(reading.usedFacts)
                         Spacer(minLength: 0)
@@ -237,7 +238,7 @@ private struct AccountRowView: View {
     }
 
     private var verdict: some View {
-        let verdict = RowVerdict(row)
+        let verdict = RowVerdict(row, now: now)
         return (Text(verdict.figure).font(.system(size: 15, weight: .bold))
             + Text(verdict.figure.isEmpty || verdict.words.isEmpty ? verdict.words : " " + verdict.words)
             .fontWeight(.semibold))
@@ -281,55 +282,35 @@ private struct AccountRowView: View {
     }
 }
 
-/// The week as a bar split into work days. The fill is what was used; the upright line is where
-/// today's pace sits. A cached reading has no pace, so it gets the fill alone.
-private struct PaceMeter: View {
-    let reading: Reading
+/// The week as a bar cut into work days, filled as far as it is used. An old reading's fill is
+/// faded, so it is not taken for a live one.
+private struct WeekBar: View {
+    let usedPct: Double
     let workDays: Int
     let tone: PaceColor?
+    let isStale: Bool
 
-    private var used: Double { min(max(reading.week?.usedPct ?? 0, 0), 100) }
-    private var paceLine: Double? {
-        reading.today.map { min(max((reading.week?.usedPct ?? 0) + $0.leftPct, 0), 100) }
-    }
+    private var used: Double { min(max(usedPct, 0), 100) }
 
     var body: some View {
         GeometryReader { geometry in
             let width = geometry.size.width
-            let color = Theme.pace(tone)
             ZStack(alignment: .leading) {
-                ZStack(alignment: .leading) {
-                    Rectangle().fill(.token(Theme.track))
-                    if let paceLine, paceLine > used {
-                        Rectangle().fill(Color(color, opacity: 0.14))
-                            .frame(width: width * (paceLine - used) / 100)
-                            .offset(x: width * used / 100)
+                Rectangle().fill(.token(Theme.track))
+                Rectangle().fill(Color(Theme.pace(tone), opacity: isStale ? 0.35 : 1))
+                    .frame(width: width * used / 100)
+                ForEach(Array(1..<max(workDays, 2)), id: \.self) { day in
+                    if day < workDays {
+                        Rectangle().fill(.token(Theme.surface)).frame(width: 1)
+                            .offset(x: width * Double(day) / Double(workDays) - 1)
                     }
-                    Rectangle().fill(.token(color)).frame(width: width * used / 100)
-                    ForEach(Array(1..<max(workDays, 2)), id: \.self) { day in
-                        if day < workDays {
-                            Rectangle().fill(.token(Theme.surface)).frame(width: 1)
-                                .offset(x: width * Double(day) / Double(workDays) - 1)
-                        }
-                    }
-                }
-                .frame(height: 6)
-                .clipShape(Capsule())
-                if let paceLine {
-                    Capsule().fill(.token(Theme.text)).frame(width: 2, height: 12)
-                        .offset(x: min(max(width * paceLine / 100 - 1, 0), width - 2))
                 }
             }
-            .frame(maxHeight: .infinity)
+            .clipShape(Capsule())
         }
         .frame(height: 6)
         .accessibilityElement()
-        .accessibilityLabel(accessibilityText)
-    }
-
-    private var accessibilityText: String {
-        let week = "\(Format.percent(used)) of the week used."
-        return paceLine.map { "\(week) Today's pace line is at \(Format.percent($0))." } ?? week
+        .accessibilityLabel("\(Format.percent(used)) of the week used\(isStale ? ", when last read" : "").")
     }
 }
 
@@ -353,76 +334,33 @@ private struct LoadingPlaceholder: View {
 // MARK: - Details
 
 private struct DetailView: View {
-    let row: AccountRow
-    let reading: Reading
-    let budget: (days: Int, perDay: Double)
-    let now: Date
-    let onRefresh: () -> Void
+    let facts: [RowFact]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Grid(alignment: .topLeading, horizontalSpacing: 8, verticalSpacing: 3) {
-                ForEach(facts, id: \.name) { fact in
-                    GridRow {
-                        Text(fact.name)
-                            .foregroundStyle(.token(Theme.text2))
-                            .frame(width: 52, alignment: .leading)
-                        Text(fact.value)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+        Grid(alignment: .topLeading, horizontalSpacing: 8, verticalSpacing: 3) {
+            ForEach(facts, id: \.name) { fact in
+                GridRow {
+                    Text(fact.name)
+                        .foregroundStyle(.token(Theme.text2))
+                        .frame(width: 52, alignment: .leading)
+                    Group {
+                        if fact.isCommand {
+                            Text(fact.value).font(Theme.mono).textSelection(.enabled)
+                        } else {
+                            Text(fact.value)
+                        }
                     }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            .monospacedDigit()
-            Hairline()
-            HStack {
-                Text("agent-usage \(row.account.name)")
-                    .font(Theme.mono)
-                    .foregroundStyle(.token(Theme.text2))
-                    .textSelection(.enabled)
-                    .lineLimit(1)
-                Spacer(minLength: 8)
-                Button(action: onRefresh) { Label("Refresh", systemImage: "arrow.clockwise") }
-                    .buttonStyle(MiniButtonStyle())
-                    .disabled(row.isRefreshing || reading.isRateLimited)
-                    .accessibilityLabel("Refresh \(row.label)")
-            }
         }
+        .monospacedDigit()
         .font(Theme.caption)
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.token(Theme.surfaceSubtle), in: RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.token(Theme.strokeSubtle)))
-    }
-
-    private var facts: [(name: String, value: String)] {
-        var facts: [(name: String, value: String)] = []
-        if let today = reading.today {
-            let points = Format.percent(abs(today.leftPct))
-            let side = today.leftPct < 0 && points != "0%" ? "over" : "left"
-            facts.append(("Today", "\(points) \(side) · day \(today.day) of \(budget.days) · "
-                    + "\(Format.percent(budget.perDay)) a day"))
-        } else {
-            facts.append(("Today", "Unknown until it refreshes"))
-        }
-        if let week = reading.week {
-            facts.append(("Week", "\(Format.percent(week.usedPct)) used · "
-                    + "\(Format.percent(max(100 - week.usedPct, 0))) left"))
-        }
-        if let near = reading.near, let label = reading.nearLabel {
-            let burn = reading.burn?.pctPerDay.map { " · burning \(Format.percent($0)) a day" } ?? ""
-            facts.append((label.prefix(1).uppercased() + label.dropFirst(),
-                          "\(Format.percent(near.usedPct)) used\(burn)"))
-        }
-        if let reset = reading.week?.resetsAt {
-            let distance = reset > now ? "in \(Format.countdown(to: reset, from: now))" : "passed"
-            facts.append(("Resets", "\(Format.moment(reset)) · \(distance)"))
-        }
-        if let readAt = reading.readAt {
-            facts.append(("Read", "\(Format.readTime(readAt, now: now)) · "
-                    + (row.live == nil ? "cached" : "live")))
-        }
-        return facts
     }
 }

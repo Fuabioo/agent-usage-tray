@@ -13,11 +13,11 @@
 #sec-popover .x-icon:hover { background: var(--au-control-hover); color: var(--au-text); }
 #sec-popover .x-icon:disabled { opacity: 0.45; cursor: default; }
 
-#sec-popover [data-pace="surplus"] { --pace: var(--au-surplus); --pace-soft: var(--au-surplus-soft); }
-#sec-popover [data-pace="green"] { --pace: var(--au-green); --pace-soft: var(--au-green-soft); }
-#sec-popover [data-pace="yellow"] { --pace: var(--au-yellow); --pace-soft: var(--au-yellow-soft); }
-#sec-popover [data-pace="red"] { --pace: var(--au-red); --pace-soft: var(--au-red-soft); }
-#sec-popover [data-pace="none"] { --pace: var(--au-text-3); --pace-soft: transparent; }
+#sec-popover [data-pace="surplus"] { --pace: var(--au-surplus); }
+#sec-popover [data-pace="green"] { --pace: var(--au-green); }
+#sec-popover [data-pace="yellow"] { --pace: var(--au-yellow); }
+#sec-popover [data-pace="red"] { --pace: var(--au-red); }
+#sec-popover [data-pace="none"] { --pace: var(--au-text-2); }
 #sec-popover .x-dot { flex: none; width: 8px; height: 8px; border-radius: var(--au-radius-pill); background: var(--pace); }
 
 #sec-popover .x-list { list-style: none; margin: 0; padding: 0; }
@@ -30,14 +30,13 @@
 #sec-popover .x-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #sec-popover .x-verdict { color: var(--pace); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 #sec-popover .x-verdict b { font-size: var(--au-size-title); font-weight: 700; }
-#sec-popover [data-state="cached"] .x-verdict, #sec-popover .x-muted { color: var(--au-text-2); }
+#sec-popover [data-state="stale"] .x-verdict, #sec-popover .x-muted { color: var(--au-text-2); }
 #sec-popover .x-chev { display: grid; place-items: center; color: var(--au-text-3); transition: transform var(--au-motion-base) var(--au-ease); }
 #sec-popover .x-row[aria-expanded="true"] .x-chev { transform: rotate(90deg); }
 #sec-popover .x-meter { grid-column: 2 / -1; position: relative; height: 6px; border-radius: var(--au-radius-pill); background: var(--au-track); }
 #sec-popover .x-meter::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), var(--au-surface) calc(25% - 1px) 25%); border-radius: var(--au-radius-pill); }
 #sec-popover .x-used { position: absolute; inset: 0 auto 0 0; width: calc(var(--to) * 1%); background: var(--pace); border-radius: var(--au-radius-pill) 0 0 var(--au-radius-pill); }
-#sec-popover .x-room { position: absolute; inset: 0 auto 0 calc(var(--from) * 1%); width: calc((var(--to) - var(--from)) * 1%); background: var(--pace-soft); }
-#sec-popover .x-line { position: absolute; z-index: 1; top: -3px; bottom: -3px; left: calc(var(--to) * 1% - 1px); width: 2px; border-radius: var(--au-radius-pill); background: var(--au-text); }
+#sec-popover [data-state="stale"] .x-used { opacity: 0.35; }
 #sec-popover .x-facts { grid-column: 2 / -1; display: flex; justify-content: space-between; gap: var(--au-space-2); font-size: var(--au-size-caption); color: var(--au-text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 #sec-popover .x-note { display: flex; align-items: center; gap: 6px; margin: -2px var(--au-space-3) var(--au-space-2) calc(var(--au-space-4) + 18px + var(--au-space-2)); font-size: var(--au-size-caption); color: var(--au-text-2); }
@@ -52,8 +51,7 @@
 #sec-popover .x-detail dl { display: grid; grid-template-columns: 52px 1fr; gap: 3px var(--au-space-2); margin: 0; font-variant-numeric: tabular-nums; }
 #sec-popover .x-detail dt { color: var(--au-text-2); }
 #sec-popover .x-detail dd { margin: 0; }
-#sec-popover .x-detail-foot { display: flex; align-items: center; justify-content: space-between; margin-top: var(--au-space-2); padding-top: var(--au-space-2); border-top: 1px solid var(--au-stroke-subtle); }
-#sec-popover .x-detail-foot code { font: var(--au-size-caption) var(--au-mono); color: var(--au-text-2); }
+#sec-popover .x-detail dd code { font: var(--au-size-caption) var(--au-mono); }
 
 #sec-popover .x-skel { background: var(--au-control); animation: pop-pulse 1.4s var(--au-ease) infinite alternate; }
 #sec-popover .x-skel-text { display: block; width: 62%; height: 9px; margin: 3px 0; border-radius: var(--au-radius-pill); }
@@ -94,82 +92,76 @@
 <div class="x-stage">
   <div class="x-desk" data-theme="light"><div class="x-tag">Light</div><div class="x-pop" role="group" aria-label="Agent Usage popover"><span class="x-arrow"></span>
     <header class="x-head">
-      <div><p class="x-answer"><span class="x-dot" data-pace="green"></span>Keep going on Claude Code</p><p class="x-also">Codex is over. Personal is cached.</p></div>
-      <div class="x-tools"><button type="button" class="x-icon" title="Refresh all (Cmd R)" aria-label="Refresh all accounts"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-refresh"/></svg></button><button type="button" class="x-icon" title="Settings (Cmd ,)" aria-label="Settings"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-gear"/></svg></button></div>
+      <div><p class="x-answer"><span class="x-dot" data-pace="green"></span>Keep going on Claude Code</p><p class="x-also">Codex is 5% over today's pace. Personal's reading is 16h old.</p></div>
+      <div class="x-tools"><button type="button" class="x-icon" title="Refresh (Cmd R)" aria-label="Refresh all accounts"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-refresh"/></svg></button><button type="button" class="x-icon" title="Settings (Cmd ,)" aria-label="Settings"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-gear"/></svg></button></div>
     </header>
     <ul class="x-list">
     <li class="x-acct" data-pace="green" data-state="live">
       <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d28"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-claude"/></svg></span><span class="x-name">Claude Code</span><span class="x-verdict"><b>33%</b> left today</span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
-        <span class="x-meter" role="img" aria-label="42% of the week used. Today's pace line is at 75%."><i class="x-used" style="--to:42"></i><i class="x-room" style="--from:42;--to:75"></i><i class="x-line" style="--to:75"></i></span>
-        <span class="x-facts"><span>week 42% · last 5h 6%</span><span>resets Thu · 3d 2h</span></span>
+        <span class="x-meter" role="img" aria-label="42% of the week used."><i class="x-used" style="--to:42"></i></span>
+        <span class="x-facts"><span>week 42% · 5h 6%</span><span>resets Thu · 3d 2h</span></span>
       </button>
       
       <div class="x-detail" id="pop-d28" hidden>
-        <dl><dt>Today</dt><dd>33% left · day 3 of 4 · 25% a day</dd><dt>Week</dt><dd>42% used · 58% left</dd><dt>Last 5h</dt><dd>6% used</dd><dt>Resets</dt><dd>Thu 24 Dec 8:00 pm · in 3d 2h</dd><dt>Read</dt><dd>5:10 pm · live</dd></dl>
-        <div class="x-detail-foot"><code>agent-usage claude</code><button type="button" class="x-mini" aria-label="Refresh Claude Code"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-refresh"/></svg>Refresh</button></div>
+        <dl><dt>Today</dt><dd>Day 3 of 4 · 25% of the week a day</dd><dt>5h</dt><dd>Week used in the last 5 hours</dd><dt>Resets</dt><dd>Thu 24 Dec 8:00 pm</dd><dt>Updated</dt><dd>5:10 pm</dd><dt>Terminal</dt><dd><code>agent-usage claude</code></dd></dl>
       </div>
     </li>
     <li class="x-acct" data-pace="red" data-state="live">
       <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d29"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-codex"/></svg></span><span class="x-name">Codex</span><span class="x-verdict"><b>5%</b> over today</span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
-        <span class="x-meter" role="img" aria-label="55% of the week used. Today's pace line is at 50%."><i class="x-used" style="--to:55"></i><i class="x-line" style="--to:50"></i></span>
-        <span class="x-facts"><span>week 55% · last 5h 11%</span><span>resets Sat · 4d 18h</span></span>
+        <span class="x-meter" role="img" aria-label="55% of the week used."><i class="x-used" style="--to:55"></i></span>
+        <span class="x-facts"><span>week 55% · 5h 11%</span><span>resets Sat · 4d 18h</span></span>
       </button>
       <div class="x-note" data-kind="warn"><span class="x-dot"></span><span>Out ~Tue at this rate · 53% a day</span></div>
       <div class="x-detail" id="pop-d29" hidden>
-        <dl><dt>Today</dt><dd>5% over · day 2 of 4 · 25% a day</dd><dt>Week</dt><dd>55% used · 45% left</dd><dt>Last 5h</dt><dd>11% used · burning 53% a day</dd><dt>Resets</dt><dd>Sat 26 Dec 12:05 pm · in 4d 18h</dd><dt>Read</dt><dd>5:10 pm · live</dd></dl>
-        <div class="x-detail-foot"><code>agent-usage codex</code><button type="button" class="x-mini" aria-label="Refresh Codex"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-refresh"/></svg>Refresh</button></div>
+        <dl><dt>Today</dt><dd>Day 2 of 4 · 25% of the week a day</dd><dt>5h</dt><dd>Week used in the last 5 hours</dd><dt>Resets</dt><dd>Sat 26 Dec 12:05 pm</dd><dt>Updated</dt><dd>5:10 pm</dd><dt>Terminal</dt><dd><code>agent-usage codex</code></dd></dl>
       </div>
     </li>
-    <li class="x-acct" data-pace="none" data-state="cached">
-      <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d30"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-claude-alt"/></svg></span><span class="x-name">Personal</span><span class="x-verdict"><b>Cached</b></span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
-        <span class="x-meter" role="img" aria-label="22% of the week used. Today's pace line is at 75%."><i class="x-used" style="--to:22"></i><i class="x-room" style="--from:22;--to:75"></i><i class="x-line" style="--to:75"></i></span>
-        <span class="x-facts"><span>week 22% · session 20%</span><span>resets Fri · 3d 17h</span></span>
+    <li class="x-acct" data-pace="none" data-state="stale">
+      <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d30"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-claude-alt"/></svg></span><span class="x-name">Personal</span><span class="x-verdict"><b>Stale</b> · 16h old</span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
+        <span class="x-meter" role="img" aria-label="22% of the week used, when last read."><i class="x-used" style="--to:22"></i></span>
+        <span class="x-facts"><span>week 22% · 5h 20%</span><span>resets Fri · 3d 17h</span></span>
       </button>
-      <div class="x-note" data-kind="clock"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-clock"/></svg><span>Read 1:15 am. Could not refresh.</span><button type="button" class="x-mini">Refresh</button></div>
+      <div class="x-note" data-kind="clock"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-clock"/></svg><span>Could not refresh</span><button type="button" class="x-mini">Refresh</button></div>
       <div class="x-detail" id="pop-d30" hidden>
-        <dl><dt>Today</dt><dd>Unknown until it refreshes</dd><dt>Week</dt><dd>22% used · 78% left</dd><dt>Session</dt><dd>20% used</dd><dt>Resets</dt><dd>Fri 25 Dec 10:59 am · in 3d 17h</dd><dt>Read</dt><dd>1:15 am · cached</dd></dl>
-        <div class="x-detail-foot"><code>agent-usage personal</code><button type="button" class="x-mini" aria-label="Refresh Personal"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-refresh"/></svg>Refresh</button></div>
+        <dl><dt>5h</dt><dd>Used of a separate 5-hour limit</dd><dt>Resets</dt><dd>Fri 25 Dec 10:59 am</dd><dt>Updated</dt><dd>1:15 am</dd><dt>Cause</dt><dd>Timed out.</dd><dt>Terminal</dt><dd><code>agent-usage personal</code></dd></dl>
       </div>
     </li>
     </ul>
   </div></div>
   <div class="x-desk" data-theme="dark"><div class="x-tag">Dark</div><div class="x-pop" role="group" aria-label="Agent Usage popover"><span class="x-arrow"></span>
     <header class="x-head">
-      <div><p class="x-answer"><span class="x-dot" data-pace="green"></span>Keep going on Claude Code</p><p class="x-also">Codex is over. Personal is cached.</p></div>
-      <div class="x-tools"><button type="button" class="x-icon" title="Refresh all (Cmd R)" aria-label="Refresh all accounts"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-refresh"/></svg></button><button type="button" class="x-icon" title="Settings (Cmd ,)" aria-label="Settings"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-gear"/></svg></button></div>
+      <div><p class="x-answer"><span class="x-dot" data-pace="green"></span>Keep going on Claude Code</p><p class="x-also">Codex is 5% over today's pace. Personal's reading is 16h old.</p></div>
+      <div class="x-tools"><button type="button" class="x-icon" title="Refresh (Cmd R)" aria-label="Refresh all accounts"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-refresh"/></svg></button><button type="button" class="x-icon" title="Settings (Cmd ,)" aria-label="Settings"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-gear"/></svg></button></div>
     </header>
     <ul class="x-list">
     <li class="x-acct" data-pace="green" data-state="live">
       <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d31"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-claude"/></svg></span><span class="x-name">Claude Code</span><span class="x-verdict"><b>33%</b> left today</span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
-        <span class="x-meter" role="img" aria-label="42% of the week used. Today's pace line is at 75%."><i class="x-used" style="--to:42"></i><i class="x-room" style="--from:42;--to:75"></i><i class="x-line" style="--to:75"></i></span>
-        <span class="x-facts"><span>week 42% · last 5h 6%</span><span>resets Thu · 3d 2h</span></span>
+        <span class="x-meter" role="img" aria-label="42% of the week used."><i class="x-used" style="--to:42"></i></span>
+        <span class="x-facts"><span>week 42% · 5h 6%</span><span>resets Thu · 3d 2h</span></span>
       </button>
       
       <div class="x-detail" id="pop-d31" hidden>
-        <dl><dt>Today</dt><dd>33% left · day 3 of 4 · 25% a day</dd><dt>Week</dt><dd>42% used · 58% left</dd><dt>Last 5h</dt><dd>6% used</dd><dt>Resets</dt><dd>Thu 24 Dec 8:00 pm · in 3d 2h</dd><dt>Read</dt><dd>5:10 pm · live</dd></dl>
-        <div class="x-detail-foot"><code>agent-usage claude</code><button type="button" class="x-mini" aria-label="Refresh Claude Code"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-refresh"/></svg>Refresh</button></div>
+        <dl><dt>Today</dt><dd>Day 3 of 4 · 25% of the week a day</dd><dt>5h</dt><dd>Week used in the last 5 hours</dd><dt>Resets</dt><dd>Thu 24 Dec 8:00 pm</dd><dt>Updated</dt><dd>5:10 pm</dd><dt>Terminal</dt><dd><code>agent-usage claude</code></dd></dl>
       </div>
     </li>
     <li class="x-acct" data-pace="red" data-state="live">
       <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d32"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-codex"/></svg></span><span class="x-name">Codex</span><span class="x-verdict"><b>5%</b> over today</span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
-        <span class="x-meter" role="img" aria-label="55% of the week used. Today's pace line is at 50%."><i class="x-used" style="--to:55"></i><i class="x-line" style="--to:50"></i></span>
-        <span class="x-facts"><span>week 55% · last 5h 11%</span><span>resets Sat · 4d 18h</span></span>
+        <span class="x-meter" role="img" aria-label="55% of the week used."><i class="x-used" style="--to:55"></i></span>
+        <span class="x-facts"><span>week 55% · 5h 11%</span><span>resets Sat · 4d 18h</span></span>
       </button>
       <div class="x-note" data-kind="warn"><span class="x-dot"></span><span>Out ~Tue at this rate · 53% a day</span></div>
       <div class="x-detail" id="pop-d32" hidden>
-        <dl><dt>Today</dt><dd>5% over · day 2 of 4 · 25% a day</dd><dt>Week</dt><dd>55% used · 45% left</dd><dt>Last 5h</dt><dd>11% used · burning 53% a day</dd><dt>Resets</dt><dd>Sat 26 Dec 12:05 pm · in 4d 18h</dd><dt>Read</dt><dd>5:10 pm · live</dd></dl>
-        <div class="x-detail-foot"><code>agent-usage codex</code><button type="button" class="x-mini" aria-label="Refresh Codex"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-refresh"/></svg>Refresh</button></div>
+        <dl><dt>Today</dt><dd>Day 2 of 4 · 25% of the week a day</dd><dt>5h</dt><dd>Week used in the last 5 hours</dd><dt>Resets</dt><dd>Sat 26 Dec 12:05 pm</dd><dt>Updated</dt><dd>5:10 pm</dd><dt>Terminal</dt><dd><code>agent-usage codex</code></dd></dl>
       </div>
     </li>
-    <li class="x-acct" data-pace="none" data-state="cached">
-      <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d33"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-claude-alt"/></svg></span><span class="x-name">Personal</span><span class="x-verdict"><b>Cached</b></span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
-        <span class="x-meter" role="img" aria-label="22% of the week used. Today's pace line is at 75%."><i class="x-used" style="--to:22"></i><i class="x-room" style="--from:22;--to:75"></i><i class="x-line" style="--to:75"></i></span>
-        <span class="x-facts"><span>week 22% · session 20%</span><span>resets Fri · 3d 17h</span></span>
+    <li class="x-acct" data-pace="none" data-state="stale">
+      <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d33"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-claude-alt"/></svg></span><span class="x-name">Personal</span><span class="x-verdict"><b>Stale</b> · 16h old</span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
+        <span class="x-meter" role="img" aria-label="22% of the week used, when last read."><i class="x-used" style="--to:22"></i></span>
+        <span class="x-facts"><span>week 22% · 5h 20%</span><span>resets Fri · 3d 17h</span></span>
       </button>
-      <div class="x-note" data-kind="clock"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-clock"/></svg><span>Read 1:15 am. Could not refresh.</span><button type="button" class="x-mini">Refresh</button></div>
+      <div class="x-note" data-kind="clock"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-clock"/></svg><span>Could not refresh</span><button type="button" class="x-mini">Refresh</button></div>
       <div class="x-detail" id="pop-d33" hidden>
-        <dl><dt>Today</dt><dd>Unknown until it refreshes</dd><dt>Week</dt><dd>22% used · 78% left</dd><dt>Session</dt><dd>20% used</dd><dt>Resets</dt><dd>Fri 25 Dec 10:59 am · in 3d 17h</dd><dt>Read</dt><dd>1:15 am · cached</dd></dl>
-        <div class="x-detail-foot"><code>agent-usage personal</code><button type="button" class="x-mini" aria-label="Refresh Personal"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-refresh"/></svg>Refresh</button></div>
+        <dl><dt>5h</dt><dd>Used of a separate 5-hour limit</dd><dt>Resets</dt><dd>Fri 25 Dec 10:59 am</dd><dt>Updated</dt><dd>1:15 am</dd><dt>Cause</dt><dd>Timed out.</dd><dt>Terminal</dt><dd><code>agent-usage personal</code></dd></dl>
       </div>
     </li>
     </ul>
@@ -180,9 +172,9 @@
 <h3>Height</h3>
 <div class="x-heights" aria-label="Popover height, today against the redesign, drawn at one quarter scale">
   <div style="height:170px"><span>Today<br>about 680 pt</span></div>
-  <div class="x-new" style="height:78px"><span>New<br>313 pt</span></div>
-  <div class="x-new" style="height:68px"><span>1 account, open<br>273 pt</span></div>
-  <div class="x-new" style="height:133px"><span>6 accounts<br>533 pt</span></div>
+  <div class="x-new" style="height:80px"><span>New<br>319 pt</span></div>
+  <div class="x-new" style="height:58px"><span>1 account, open<br>230 pt</span></div>
+  <div class="x-new" style="height:133px"><span>6 accounts<br>531 pt</span></div>
 </div>
 <p>Today's figure is measured off the README screenshot with Charm Hyper taken out. Rings, banners and detail rows repeated each account up to three times.</p>
 
@@ -191,66 +183,61 @@
 <tbody>
 <tr><th scope="row">Answer</th><td class="x-spec"><div class="x-pop" role="group" aria-label="Agent Usage popover">
     <header class="x-head">
-      <div><p class="x-answer"><span class="x-dot" data-pace="green"></span>Keep going on Claude Code</p><p class="x-also">Codex is over. Personal is cached.</p></div>
-      <div class="x-tools"><button type="button" class="x-icon" title="Refresh all (Cmd R)" aria-label="Refresh all accounts"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-refresh"/></svg></button><button type="button" class="x-icon" title="Settings (Cmd ,)" aria-label="Settings"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-gear"/></svg></button></div>
+      <div><p class="x-answer"><span class="x-dot" data-pace="green"></span>Keep going on Claude Code</p><p class="x-also">Codex is 5% over today's pace. Personal's reading is 16h old.</p></div>
+      <div class="x-tools"><button type="button" class="x-icon" title="Refresh (Cmd R)" aria-label="Refresh all accounts"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-refresh"/></svg></button><button type="button" class="x-icon" title="Settings (Cmd ,)" aria-label="Settings"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-gear"/></svg></button></div>
     </header>
     
-  </div></td><td>Names the live account with the most room today whose near-term window is also clear. The second line lists exceptions only. Refresh all and Settings live here, so there is no footer.</td></tr>
+  </div></td><td>Names the live account with the most room today whose 5h figure is also clear. The second line says, in plain words, what holds each other account back: “is 5% over today's pace”, “has 8% left today”, “'s reading is 16h old”, “is used up”. The one Refresh and Settings live here, so there is no footer.</td></tr>
 <tr><th scope="row">Name and verdict</th><td class="x-spec"><div class="x-pop"><ul class="x-list"><li class="x-acct" data-pace="green" data-state="live">
       <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d23"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-claude"/></svg></span><span class="x-name">Claude Code</span><span class="x-verdict"><b>33%</b> left today</span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
-        <span class="x-meter" role="img" aria-label="42% of the week used. Today's pace line is at 75%."><i class="x-used" style="--to:42"></i><i class="x-room" style="--from:42;--to:75"></i><i class="x-line" style="--to:75"></i></span>
-        <span class="x-facts"><span>week 42% · last 5h 6%</span><span>resets Thu · 3d 2h</span></span>
+        <span class="x-meter" role="img" aria-label="42% of the week used."><i class="x-used" style="--to:42"></i></span>
+        <span class="x-facts"><span>week 42% · 5h 6%</span><span>resets Thu · 3d 2h</span></span>
       </button>
       
       <div class="x-detail" id="pop-d23" hidden>
-        <dl><dt>Today</dt><dd>33% left · day 3 of 4 · 25% a day</dd><dt>Week</dt><dd>42% used · 58% left</dd><dt>Last 5h</dt><dd>6% used</dd><dt>Resets</dt><dd>Thu 24 Dec 8:00 pm · in 3d 2h</dd><dt>Read</dt><dd>5:10 pm · live</dd></dl>
-        <div class="x-detail-foot"><code>agent-usage claude</code><button type="button" class="x-mini" aria-label="Refresh Claude Code"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-refresh"/></svg>Refresh</button></div>
+        <dl><dt>Today</dt><dd>Day 3 of 4 · 25% of the week a day</dd><dt>5h</dt><dd>Week used in the last 5 hours</dd><dt>Resets</dt><dd>Thu 24 Dec 8:00 pm</dd><dt>Updated</dt><dd>5:10 pm</dd><dt>Terminal</dt><dd><code>agent-usage claude</code></dd></dl>
       </div>
     </li></ul></div></td><td>Glyph and verdict share the pace color. The verdict is today's headroom, the number you act on.</td></tr>
-<tr><th scope="row">Pace meter</th><td class="x-spec"><div class="x-pop"><ul class="x-list"><li class="x-acct" data-pace="red" data-state="live">
+<tr><th scope="row">Week bar</th><td class="x-spec"><div class="x-pop"><ul class="x-list"><li class="x-acct" data-pace="red" data-state="live">
       <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d24"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-codex"/></svg></span><span class="x-name">Codex</span><span class="x-verdict"><b>5%</b> over today</span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
-        <span class="x-meter" role="img" aria-label="55% of the week used. Today's pace line is at 50%."><i class="x-used" style="--to:55"></i><i class="x-line" style="--to:50"></i></span>
-        <span class="x-facts"><span>week 55% · last 5h 11%</span><span>resets Sat · 4d 18h</span></span>
+        <span class="x-meter" role="img" aria-label="55% of the week used."><i class="x-used" style="--to:55"></i></span>
+        <span class="x-facts"><span>week 55% · 5h 11%</span><span>resets Sat · 4d 18h</span></span>
       </button>
       <div class="x-note" data-kind="warn"><span class="x-dot"></span><span>Out ~Tue at this rate · 53% a day</span></div>
       <div class="x-detail" id="pop-d24" hidden>
-        <dl><dt>Today</dt><dd>5% over · day 2 of 4 · 25% a day</dd><dt>Week</dt><dd>55% used · 45% left</dd><dt>Last 5h</dt><dd>11% used · burning 53% a day</dd><dt>Resets</dt><dd>Sat 26 Dec 12:05 pm · in 4d 18h</dd><dt>Read</dt><dd>5:10 pm · live</dd></dl>
-        <div class="x-detail-foot"><code>agent-usage codex</code><button type="button" class="x-mini" aria-label="Refresh Codex"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-refresh"/></svg>Refresh</button></div>
+        <dl><dt>Today</dt><dd>Day 2 of 4 · 25% of the week a day</dd><dt>5h</dt><dd>Week used in the last 5 hours</dd><dt>Resets</dt><dd>Sat 26 Dec 12:05 pm</dd><dt>Updated</dt><dd>5:10 pm</dd><dt>Terminal</dt><dd><code>agent-usage codex</code></dd></dl>
       </div>
-    </li></ul></div></td><td>Fill is the week used, in four work days. The upright line is where today&#39;s pace sits. Fill short of the line is room; fill past it is over.</td></tr>
+    </li></ul></div></td><td>One fill on one track: the week used, cut into its work days. The number under its left end names it. Whether that is over pace is the verdict's job, not the bar's. An old reading's fill is faded.</td></tr>
 <tr><th scope="row">Facts line</th><td class="x-spec"><div class="x-pop"><ul class="x-list"><li class="x-acct" data-pace="surplus" data-state="live">
       <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d25"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-claude-alt"/></svg></span><span class="x-name">Personal</span><span class="x-verdict"><b>53%</b> left today</span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
-        <span class="x-meter" role="img" aria-label="22% of the week used. Today's pace line is at 75%."><i class="x-used" style="--to:22"></i><i class="x-room" style="--from:22;--to:75"></i><i class="x-line" style="--to:75"></i></span>
-        <span class="x-facts"><span>week 22% · session 20%</span><span>resets Fri · 3d 17h</span></span>
+        <span class="x-meter" role="img" aria-label="22% of the week used."><i class="x-used" style="--to:22"></i></span>
+        <span class="x-facts"><span>week 22% · 5h 20%</span><span>resets Fri · 3d 17h</span></span>
       </button>
       
       <div class="x-detail" id="pop-d25" hidden>
-        <dl><dt>Today</dt><dd>53% left · day 3 of 4 · 25% a day</dd><dt>Week</dt><dd>22% used · 78% left</dd><dt>Session</dt><dd>20% used</dd><dt>Resets</dt><dd>Fri 25 Dec 10:59 am · in 3d 17h</dd><dt>Read</dt><dd>1:15 am · live</dd></dl>
-        <div class="x-detail-foot"><code>agent-usage personal</code><button type="button" class="x-mini" aria-label="Refresh Personal"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-refresh"/></svg>Refresh</button></div>
+        <dl><dt>Today</dt><dd>Day 3 of 4 · 25% of the week a day</dd><dt>5h</dt><dd>Used of a separate 5-hour limit</dd><dt>Resets</dt><dd>Fri 25 Dec 10:59 am</dd><dt>Updated</dt><dd>1:15 am</dd><dt>Terminal</dt><dd><code>agent-usage personal</code></dd></dl>
       </div>
-    </li></ul></div></td><td>Week and near-term in the same order and wording as the menu bar numbers, then the reset. Session accounts say session; the main Claude account says last 5h.</td></tr>
-<tr><th scope="row">Note line</th><td class="x-spec"><div class="x-pop"><ul class="x-list"><li class="x-acct" data-pace="none" data-state="cached">
-      <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d26"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-claude-alt"/></svg></span><span class="x-name">Personal</span><span class="x-verdict"><b>Cached</b></span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
-        <span class="x-meter" role="img" aria-label="22% of the week used. Today's pace line is at 75%."><i class="x-used" style="--to:22"></i><i class="x-room" style="--from:22;--to:75"></i><i class="x-line" style="--to:75"></i></span>
-        <span class="x-facts"><span>week 22% · session 20%</span><span>resets Fri · 3d 17h</span></span>
+    </li></ul></div></td><td>Week used and the 5h figure, then the reset. The 5h figure has one name for both kinds: a login's own 5-hour limit, or the share of the week used in the last 5 hours. A warning and the opened row say which.</td></tr>
+<tr><th scope="row">Note line</th><td class="x-spec"><div class="x-pop"><ul class="x-list"><li class="x-acct" data-pace="none" data-state="stale">
+      <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d26"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-claude-alt"/></svg></span><span class="x-name">Personal</span><span class="x-verdict"><b>Stale</b> · 16h old</span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
+        <span class="x-meter" role="img" aria-label="22% of the week used, when last read."><i class="x-used" style="--to:22"></i></span>
+        <span class="x-facts"><span>week 22% · 5h 20%</span><span>resets Fri · 3d 17h</span></span>
       </button>
-      <div class="x-note" data-kind="clock"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-clock"/></svg><span>Read 1:15 am. Could not refresh.</span><button type="button" class="x-mini">Refresh</button></div>
+      <div class="x-note" data-kind="clock"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-clock"/></svg><span>Could not refresh</span><button type="button" class="x-mini">Refresh</button></div>
       <div class="x-detail" id="pop-d26" hidden>
-        <dl><dt>Today</dt><dd>Unknown until it refreshes</dd><dt>Week</dt><dd>22% used · 78% left</dd><dt>Session</dt><dd>20% used</dd><dt>Resets</dt><dd>Fri 25 Dec 10:59 am · in 3d 17h</dd><dt>Read</dt><dd>1:15 am · cached</dd></dl>
-        <div class="x-detail-foot"><code>agent-usage personal</code><button type="button" class="x-mini" aria-label="Refresh Personal"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-refresh"/></svg>Refresh</button></div>
+        <dl><dt>5h</dt><dd>Used of a separate 5-hour limit</dd><dt>Resets</dt><dd>Fri 25 Dec 10:59 am</dd><dt>Updated</dt><dd>1:15 am</dd><dt>Cause</dt><dd>Timed out.</dd><dt>Terminal</dt><dd><code>agent-usage personal</code></dd></dl>
       </div>
-    </li></ul></div></td><td>At most one per row: cached, rate limited, Signed out, or the out warning. A cached note wins over a warning, since the projection is stale too.</td></tr>
+    </li></ul></div></td><td>At most one per row: could not refresh, rate limited with its next try, signed out, or a warning. An old reading's note wins over a warning, since the projection is as old. Refresh appears only where it can fix the row.</td></tr>
 <tr><th scope="row">Details</th><td class="x-spec"><div class="x-pop"><ul class="x-list"><li class="x-acct" data-pace="green" data-state="live">
       <button type="button" class="x-row" aria-expanded="true" aria-controls="pop-d27"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-claude"/></svg></span><span class="x-name">Claude Code</span><span class="x-verdict"><b>33%</b> left today</span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
-        <span class="x-meter" role="img" aria-label="42% of the week used. Today's pace line is at 75%."><i class="x-used" style="--to:42"></i><i class="x-room" style="--from:42;--to:75"></i><i class="x-line" style="--to:75"></i></span>
-        <span class="x-facts"><span>week 42% · last 5h 6%</span><span>resets Thu · 3d 2h</span></span>
+        <span class="x-meter" role="img" aria-label="42% of the week used."><i class="x-used" style="--to:42"></i></span>
+        <span class="x-facts"><span>week 42% · 5h 6%</span><span>resets Thu · 3d 2h</span></span>
       </button>
       
       <div class="x-detail" id="pop-d27">
-        <dl><dt>Today</dt><dd>33% left · day 3 of 4 · 25% a day</dd><dt>Week</dt><dd>42% used · 58% left</dd><dt>Last 5h</dt><dd>6% used</dd><dt>Resets</dt><dd>Thu 24 Dec 8:00 pm · in 3d 2h</dd><dt>Read</dt><dd>5:10 pm · live</dd></dl>
-        <div class="x-detail-foot"><code>agent-usage claude</code><button type="button" class="x-mini" aria-label="Refresh Claude Code"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-refresh"/></svg>Refresh</button></div>
+        <dl><dt>Today</dt><dd>Day 3 of 4 · 25% of the week a day</dd><dt>5h</dt><dd>Week used in the last 5 hours</dd><dt>Resets</dt><dd>Thu 24 Dec 8:00 pm</dd><dt>Updated</dt><dd>5:10 pm</dd><dt>Terminal</dt><dd><code>agent-usage claude</code></dd></dl>
       </div>
-    </li></ul></div></td><td>One click. Exact reset, day count, when it was read, per-account refresh, and the name the CLI uses.</td></tr>
+    </li></ul></div></td><td>One click, and only what the closed row does not show: day count and daily allowance, what the 5h figure measures, the exact reset, when it was last updated, and the command for the terminal. The burn rate and the cause of a failed refresh join them when the row has not said them.</td></tr>
 </tbody>
 </table>
 
@@ -258,11 +245,11 @@
 <table>
 <thead><tr><th scope="col">When</th><th scope="col">Headline</th><th scope="col">Rule</th></tr></thead>
 <tbody>
-<tr><th scope="row">A live account has room today</th><td><strong>Keep going on <em>name</em></strong></td><td>Most room today among live accounts that pass the near-term check.</td></tr>
-<tr><th scope="row">Its session is full, or its near-term reading is red</th><td><strong>Never “Keep going” on it</strong></td><td>The account is skipped as if it were over, whatever its week says. Its row shows why.</td></tr>
-<tr><th scope="row">Every live account is over or blocked</th><td><strong>Slow down</strong></td><td>Second line: first reset, for example “Claude Code resets Thu”.</td></tr>
-<tr><th scope="row">No live reading</th><td><strong>No live reading</strong></td><td>Second line: what failed. Cached rows stay visible, uncolored.</td></tr>
-<tr><th scope="row">Still fetching</th><td><strong>Reading 3 accounts…</strong></td><td>Refresh all is disabled until it lands.</td></tr>
+<tr><th scope="row">A live account has room today</th><td><strong>Keep going on <em>name</em></strong></td><td>Most room today among live accounts that pass the 5h check.</td></tr>
+<tr><th scope="row">Its 5h limit is used up, or its 5h figure is red</th><td><strong>Never “Keep going” on it</strong></td><td>The account is skipped, whatever its week says. Its row shows why.</td></tr>
+<tr><th scope="row">Every live account is over or blocked</th><td><strong>Slow down</strong></td><td>Second line: first reset, for example “Claude Code resets Thu”, or the 5h figure in the way: “Personal's 5h limit is used up”.</td></tr>
+<tr><th scope="row">No live reading</th><td><strong>No live reading</strong></td><td>Second line: what failed. Stale rows stay visible, uncolored.</td></tr>
+<tr><th scope="row">Still fetching</th><td><strong>Reading 3 accounts…</strong></td><td>Refresh is disabled until it lands.</td></tr>
 </tbody>
 </table>
 
@@ -270,112 +257,104 @@
 <div class="x-states">
 <figure class="x-state"><figcaption><strong>Normal</strong><span>Three accounts, stable order. Rows open on click.</span></figcaption><div class="x-pop" role="group" aria-label="Agent Usage popover">
     <header class="x-head">
-      <div><p class="x-answer"><span class="x-dot" data-pace="green"></span>Keep going on Claude Code</p><p class="x-also">Codex is over. Personal is cached.</p></div>
-      <div class="x-tools"><button type="button" class="x-icon" title="Refresh all (Cmd R)" aria-label="Refresh all accounts"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-refresh"/></svg></button><button type="button" class="x-icon" title="Settings (Cmd ,)" aria-label="Settings"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-gear"/></svg></button></div>
+      <div><p class="x-answer"><span class="x-dot" data-pace="green"></span>Keep going on Claude Code</p><p class="x-also">Codex is 5% over today's pace. Personal's reading is 16h old.</p></div>
+      <div class="x-tools"><button type="button" class="x-icon" title="Refresh (Cmd R)" aria-label="Refresh all accounts"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-refresh"/></svg></button><button type="button" class="x-icon" title="Settings (Cmd ,)" aria-label="Settings"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-gear"/></svg></button></div>
     </header>
     <ul class="x-list">
     <li class="x-acct" data-pace="green" data-state="live">
       <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d1"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-claude"/></svg></span><span class="x-name">Claude Code</span><span class="x-verdict"><b>33%</b> left today</span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
-        <span class="x-meter" role="img" aria-label="42% of the week used. Today's pace line is at 75%."><i class="x-used" style="--to:42"></i><i class="x-room" style="--from:42;--to:75"></i><i class="x-line" style="--to:75"></i></span>
-        <span class="x-facts"><span>week 42% · last 5h 6%</span><span>resets Thu · 3d 2h</span></span>
+        <span class="x-meter" role="img" aria-label="42% of the week used."><i class="x-used" style="--to:42"></i></span>
+        <span class="x-facts"><span>week 42% · 5h 6%</span><span>resets Thu · 3d 2h</span></span>
       </button>
       
       <div class="x-detail" id="pop-d1" hidden>
-        <dl><dt>Today</dt><dd>33% left · day 3 of 4 · 25% a day</dd><dt>Week</dt><dd>42% used · 58% left</dd><dt>Last 5h</dt><dd>6% used</dd><dt>Resets</dt><dd>Thu 24 Dec 8:00 pm · in 3d 2h</dd><dt>Read</dt><dd>5:10 pm · live</dd></dl>
-        <div class="x-detail-foot"><code>agent-usage claude</code><button type="button" class="x-mini" aria-label="Refresh Claude Code"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-refresh"/></svg>Refresh</button></div>
+        <dl><dt>Today</dt><dd>Day 3 of 4 · 25% of the week a day</dd><dt>5h</dt><dd>Week used in the last 5 hours</dd><dt>Resets</dt><dd>Thu 24 Dec 8:00 pm</dd><dt>Updated</dt><dd>5:10 pm</dd><dt>Terminal</dt><dd><code>agent-usage claude</code></dd></dl>
       </div>
     </li>
     <li class="x-acct" data-pace="red" data-state="live">
       <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d2"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-codex"/></svg></span><span class="x-name">Codex</span><span class="x-verdict"><b>5%</b> over today</span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
-        <span class="x-meter" role="img" aria-label="55% of the week used. Today's pace line is at 50%."><i class="x-used" style="--to:55"></i><i class="x-line" style="--to:50"></i></span>
-        <span class="x-facts"><span>week 55% · last 5h 11%</span><span>resets Sat · 4d 18h</span></span>
+        <span class="x-meter" role="img" aria-label="55% of the week used."><i class="x-used" style="--to:55"></i></span>
+        <span class="x-facts"><span>week 55% · 5h 11%</span><span>resets Sat · 4d 18h</span></span>
       </button>
       <div class="x-note" data-kind="warn"><span class="x-dot"></span><span>Out ~Tue at this rate · 53% a day</span></div>
       <div class="x-detail" id="pop-d2" hidden>
-        <dl><dt>Today</dt><dd>5% over · day 2 of 4 · 25% a day</dd><dt>Week</dt><dd>55% used · 45% left</dd><dt>Last 5h</dt><dd>11% used · burning 53% a day</dd><dt>Resets</dt><dd>Sat 26 Dec 12:05 pm · in 4d 18h</dd><dt>Read</dt><dd>5:10 pm · live</dd></dl>
-        <div class="x-detail-foot"><code>agent-usage codex</code><button type="button" class="x-mini" aria-label="Refresh Codex"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-refresh"/></svg>Refresh</button></div>
+        <dl><dt>Today</dt><dd>Day 2 of 4 · 25% of the week a day</dd><dt>5h</dt><dd>Week used in the last 5 hours</dd><dt>Resets</dt><dd>Sat 26 Dec 12:05 pm</dd><dt>Updated</dt><dd>5:10 pm</dd><dt>Terminal</dt><dd><code>agent-usage codex</code></dd></dl>
       </div>
     </li>
-    <li class="x-acct" data-pace="none" data-state="cached">
-      <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d3"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-claude-alt"/></svg></span><span class="x-name">Personal</span><span class="x-verdict"><b>Cached</b></span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
-        <span class="x-meter" role="img" aria-label="22% of the week used. Today's pace line is at 75%."><i class="x-used" style="--to:22"></i><i class="x-room" style="--from:22;--to:75"></i><i class="x-line" style="--to:75"></i></span>
-        <span class="x-facts"><span>week 22% · session 20%</span><span>resets Fri · 3d 17h</span></span>
+    <li class="x-acct" data-pace="none" data-state="stale">
+      <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d3"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-claude-alt"/></svg></span><span class="x-name">Personal</span><span class="x-verdict"><b>Stale</b> · 16h old</span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
+        <span class="x-meter" role="img" aria-label="22% of the week used, when last read."><i class="x-used" style="--to:22"></i></span>
+        <span class="x-facts"><span>week 22% · 5h 20%</span><span>resets Fri · 3d 17h</span></span>
       </button>
-      <div class="x-note" data-kind="clock"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-clock"/></svg><span>Read 1:15 am. Could not refresh.</span><button type="button" class="x-mini">Refresh</button></div>
+      <div class="x-note" data-kind="clock"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-clock"/></svg><span>Could not refresh</span><button type="button" class="x-mini">Refresh</button></div>
       <div class="x-detail" id="pop-d3" hidden>
-        <dl><dt>Today</dt><dd>Unknown until it refreshes</dd><dt>Week</dt><dd>22% used · 78% left</dd><dt>Session</dt><dd>20% used</dd><dt>Resets</dt><dd>Fri 25 Dec 10:59 am · in 3d 17h</dd><dt>Read</dt><dd>1:15 am · cached</dd></dl>
-        <div class="x-detail-foot"><code>agent-usage personal</code><button type="button" class="x-mini" aria-label="Refresh Personal"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-refresh"/></svg>Refresh</button></div>
+        <dl><dt>5h</dt><dd>Used of a separate 5-hour limit</dd><dt>Resets</dt><dd>Fri 25 Dec 10:59 am</dd><dt>Updated</dt><dd>1:15 am</dd><dt>Cause</dt><dd>Timed out.</dd><dt>Terminal</dt><dd><code>agent-usage personal</code></dd></dl>
       </div>
     </li>
     </ul>
   </div></figure>
-<figure class="x-state"><figcaption><strong>Cached reading</strong><span>The week stays, uncolored. Today's figure is dropped, and the headline never recommends it.</span></figcaption><div class="x-pop" role="group" aria-label="Agent Usage popover">
+<figure class="x-state"><figcaption><strong>Stale reading</strong><span>The verdict says Stale and how old. The week stays, uncolored and faded. Today's figure is dropped, and the headline never recommends it.</span></figcaption><div class="x-pop" role="group" aria-label="Agent Usage popover">
     <header class="x-head">
-      <div><p class="x-answer"><span class="x-dot" data-pace="green"></span>Keep going on Claude Code</p><p class="x-also">Personal is cached.</p></div>
-      <div class="x-tools"><button type="button" class="x-icon" title="Refresh all (Cmd R)" aria-label="Refresh all accounts"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-refresh"/></svg></button><button type="button" class="x-icon" title="Settings (Cmd ,)" aria-label="Settings"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-gear"/></svg></button></div>
+      <div><p class="x-answer"><span class="x-dot" data-pace="green"></span>Keep going on Claude Code</p><p class="x-also">Personal's reading is 16h old.</p></div>
+      <div class="x-tools"><button type="button" class="x-icon" title="Refresh (Cmd R)" aria-label="Refresh all accounts"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-refresh"/></svg></button><button type="button" class="x-icon" title="Settings (Cmd ,)" aria-label="Settings"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-gear"/></svg></button></div>
     </header>
     <ul class="x-list">
     <li class="x-acct" data-pace="green" data-state="live">
       <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d4"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-claude"/></svg></span><span class="x-name">Claude Code</span><span class="x-verdict"><b>33%</b> left today</span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
-        <span class="x-meter" role="img" aria-label="42% of the week used. Today's pace line is at 75%."><i class="x-used" style="--to:42"></i><i class="x-room" style="--from:42;--to:75"></i><i class="x-line" style="--to:75"></i></span>
-        <span class="x-facts"><span>week 42% · last 5h 6%</span><span>resets Thu · 3d 2h</span></span>
+        <span class="x-meter" role="img" aria-label="42% of the week used."><i class="x-used" style="--to:42"></i></span>
+        <span class="x-facts"><span>week 42% · 5h 6%</span><span>resets Thu · 3d 2h</span></span>
       </button>
       
       <div class="x-detail" id="pop-d4" hidden>
-        <dl><dt>Today</dt><dd>33% left · day 3 of 4 · 25% a day</dd><dt>Week</dt><dd>42% used · 58% left</dd><dt>Last 5h</dt><dd>6% used</dd><dt>Resets</dt><dd>Thu 24 Dec 8:00 pm · in 3d 2h</dd><dt>Read</dt><dd>5:10 pm · live</dd></dl>
-        <div class="x-detail-foot"><code>agent-usage claude</code><button type="button" class="x-mini" aria-label="Refresh Claude Code"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-refresh"/></svg>Refresh</button></div>
+        <dl><dt>Today</dt><dd>Day 3 of 4 · 25% of the week a day</dd><dt>5h</dt><dd>Week used in the last 5 hours</dd><dt>Resets</dt><dd>Thu 24 Dec 8:00 pm</dd><dt>Updated</dt><dd>5:10 pm</dd><dt>Terminal</dt><dd><code>agent-usage claude</code></dd></dl>
       </div>
     </li>
     <li class="x-acct" data-pace="green" data-state="live">
       <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d5"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-codex"/></svg></span><span class="x-name">Codex</span><span class="x-verdict"><b>19%</b> left today</span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
-        <span class="x-meter" role="img" aria-label="31% of the week used. Today's pace line is at 50%."><i class="x-used" style="--to:31"></i><i class="x-room" style="--from:31;--to:50"></i><i class="x-line" style="--to:50"></i></span>
-        <span class="x-facts"><span>week 31% · last 5h 4%</span><span>resets Sat · 4d 18h</span></span>
+        <span class="x-meter" role="img" aria-label="31% of the week used."><i class="x-used" style="--to:31"></i></span>
+        <span class="x-facts"><span>week 31% · 5h 4%</span><span>resets Sat · 4d 18h</span></span>
       </button>
       
       <div class="x-detail" id="pop-d5" hidden>
-        <dl><dt>Today</dt><dd>19% left · day 2 of 4 · 25% a day</dd><dt>Week</dt><dd>31% used · 69% left</dd><dt>Last 5h</dt><dd>4% used</dd><dt>Resets</dt><dd>Sat 26 Dec 12:05 pm · in 4d 18h</dd><dt>Read</dt><dd>5:10 pm · live</dd></dl>
-        <div class="x-detail-foot"><code>agent-usage codex</code><button type="button" class="x-mini" aria-label="Refresh Codex"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-refresh"/></svg>Refresh</button></div>
+        <dl><dt>Today</dt><dd>Day 2 of 4 · 25% of the week a day</dd><dt>5h</dt><dd>Week used in the last 5 hours</dd><dt>Resets</dt><dd>Sat 26 Dec 12:05 pm</dd><dt>Updated</dt><dd>5:10 pm</dd><dt>Terminal</dt><dd><code>agent-usage codex</code></dd></dl>
       </div>
     </li>
-    <li class="x-acct" data-pace="none" data-state="cached">
-      <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d6"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-claude-alt"/></svg></span><span class="x-name">Personal</span><span class="x-verdict"><b>Cached</b></span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
-        <span class="x-meter" role="img" aria-label="22% of the week used. Today's pace line is at 75%."><i class="x-used" style="--to:22"></i><i class="x-room" style="--from:22;--to:75"></i><i class="x-line" style="--to:75"></i></span>
-        <span class="x-facts"><span>week 22% · session 20%</span><span>resets Fri · 3d 17h</span></span>
+    <li class="x-acct" data-pace="none" data-state="stale">
+      <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d6"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-claude-alt"/></svg></span><span class="x-name">Personal</span><span class="x-verdict"><b>Stale</b> · 16h old</span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
+        <span class="x-meter" role="img" aria-label="22% of the week used, when last read."><i class="x-used" style="--to:22"></i></span>
+        <span class="x-facts"><span>week 22% · 5h 20%</span><span>resets Fri · 3d 17h</span></span>
       </button>
-      <div class="x-note" data-kind="clock"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-clock"/></svg><span>Read 1:15 am. Could not refresh.</span><button type="button" class="x-mini">Refresh</button></div>
+      <div class="x-note" data-kind="clock"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-clock"/></svg><span>Could not refresh</span><button type="button" class="x-mini">Refresh</button></div>
       <div class="x-detail" id="pop-d6" hidden>
-        <dl><dt>Today</dt><dd>Unknown until it refreshes</dd><dt>Week</dt><dd>22% used · 78% left</dd><dt>Session</dt><dd>20% used</dd><dt>Resets</dt><dd>Fri 25 Dec 10:59 am · in 3d 17h</dd><dt>Read</dt><dd>1:15 am · cached</dd></dl>
-        <div class="x-detail-foot"><code>agent-usage personal</code><button type="button" class="x-mini" aria-label="Refresh Personal"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-refresh"/></svg>Refresh</button></div>
+        <dl><dt>5h</dt><dd>Used of a separate 5-hour limit</dd><dt>Resets</dt><dd>Fri 25 Dec 10:59 am</dd><dt>Updated</dt><dd>1:15 am</dd><dt>Cause</dt><dd>Timed out.</dd><dt>Terminal</dt><dd><code>agent-usage personal</code></dd></dl>
       </div>
     </li>
     </ul>
   </div></figure>
 <figure class="x-state"><figcaption><strong>Signed out or auth error</strong><span>No stale numbers under a name we cannot verify. Fix in Settings opens that account, where the exact command for its folder is shown.</span></figcaption><div class="x-pop" role="group" aria-label="Agent Usage popover">
     <header class="x-head">
-      <div><p class="x-answer"><span class="x-dot" data-pace="green"></span>Keep going on Claude Code</p><p class="x-also">Codex is over. Personal is signed out.</p></div>
-      <div class="x-tools"><button type="button" class="x-icon" title="Refresh all (Cmd R)" aria-label="Refresh all accounts"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-refresh"/></svg></button><button type="button" class="x-icon" title="Settings (Cmd ,)" aria-label="Settings"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-gear"/></svg></button></div>
+      <div><p class="x-answer"><span class="x-dot" data-pace="green"></span>Keep going on Claude Code</p><p class="x-also">Codex is 5% over today's pace. Personal is signed out.</p></div>
+      <div class="x-tools"><button type="button" class="x-icon" title="Refresh (Cmd R)" aria-label="Refresh all accounts"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-refresh"/></svg></button><button type="button" class="x-icon" title="Settings (Cmd ,)" aria-label="Settings"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-gear"/></svg></button></div>
     </header>
     <ul class="x-list">
     <li class="x-acct" data-pace="green" data-state="live">
       <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d7"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-claude"/></svg></span><span class="x-name">Claude Code</span><span class="x-verdict"><b>33%</b> left today</span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
-        <span class="x-meter" role="img" aria-label="42% of the week used. Today's pace line is at 75%."><i class="x-used" style="--to:42"></i><i class="x-room" style="--from:42;--to:75"></i><i class="x-line" style="--to:75"></i></span>
-        <span class="x-facts"><span>week 42% · last 5h 6%</span><span>resets Thu · 3d 2h</span></span>
+        <span class="x-meter" role="img" aria-label="42% of the week used."><i class="x-used" style="--to:42"></i></span>
+        <span class="x-facts"><span>week 42% · 5h 6%</span><span>resets Thu · 3d 2h</span></span>
       </button>
       
       <div class="x-detail" id="pop-d7" hidden>
-        <dl><dt>Today</dt><dd>33% left · day 3 of 4 · 25% a day</dd><dt>Week</dt><dd>42% used · 58% left</dd><dt>Last 5h</dt><dd>6% used</dd><dt>Resets</dt><dd>Thu 24 Dec 8:00 pm · in 3d 2h</dd><dt>Read</dt><dd>5:10 pm · live</dd></dl>
-        <div class="x-detail-foot"><code>agent-usage claude</code><button type="button" class="x-mini" aria-label="Refresh Claude Code"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-refresh"/></svg>Refresh</button></div>
+        <dl><dt>Today</dt><dd>Day 3 of 4 · 25% of the week a day</dd><dt>5h</dt><dd>Week used in the last 5 hours</dd><dt>Resets</dt><dd>Thu 24 Dec 8:00 pm</dd><dt>Updated</dt><dd>5:10 pm</dd><dt>Terminal</dt><dd><code>agent-usage claude</code></dd></dl>
       </div>
     </li>
     <li class="x-acct" data-pace="red" data-state="live">
       <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d8"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-codex"/></svg></span><span class="x-name">Codex</span><span class="x-verdict"><b>5%</b> over today</span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
-        <span class="x-meter" role="img" aria-label="55% of the week used. Today's pace line is at 50%."><i class="x-used" style="--to:55"></i><i class="x-line" style="--to:50"></i></span>
-        <span class="x-facts"><span>week 55% · last 5h 11%</span><span>resets Sat · 4d 18h</span></span>
+        <span class="x-meter" role="img" aria-label="55% of the week used."><i class="x-used" style="--to:55"></i></span>
+        <span class="x-facts"><span>week 55% · 5h 11%</span><span>resets Sat · 4d 18h</span></span>
       </button>
       <div class="x-note" data-kind="warn"><span class="x-dot"></span><span>Out ~Tue at this rate · 53% a day</span></div>
       <div class="x-detail" id="pop-d8" hidden>
-        <dl><dt>Today</dt><dd>5% over · day 2 of 4 · 25% a day</dd><dt>Week</dt><dd>55% used · 45% left</dd><dt>Last 5h</dt><dd>11% used · burning 53% a day</dd><dt>Resets</dt><dd>Sat 26 Dec 12:05 pm · in 4d 18h</dd><dt>Read</dt><dd>5:10 pm · live</dd></dl>
-        <div class="x-detail-foot"><code>agent-usage codex</code><button type="button" class="x-mini" aria-label="Refresh Codex"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-refresh"/></svg>Refresh</button></div>
+        <dl><dt>Today</dt><dd>Day 2 of 4 · 25% of the week a day</dd><dt>5h</dt><dd>Week used in the last 5 hours</dd><dt>Resets</dt><dd>Sat 26 Dec 12:05 pm</dd><dt>Updated</dt><dd>5:10 pm</dd><dt>Terminal</dt><dd><code>agent-usage codex</code></dd></dl>
       </div>
     </li>
     <li class="x-acct" data-pace="none" data-state="signedout">
@@ -387,7 +366,7 @@
 <figure class="x-state"><figcaption><strong>First load</strong><span>Names and glyphs come from the config, so rows hold their place before any number arrives.</span></figcaption><div class="x-pop" role="group" aria-label="Agent Usage popover">
     <header class="x-head">
       <div><p class="x-answer">Reading 3 accounts…</p></div>
-      <div class="x-tools"><button type="button" class="x-icon" title="Refresh all (Cmd R)" disabled aria-label="Refreshing"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-refresh"/></svg></button><button type="button" class="x-icon" title="Settings (Cmd ,)" aria-label="Settings"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-gear"/></svg></button></div>
+      <div class="x-tools"><button type="button" class="x-icon" title="Refresh (Cmd R)" disabled aria-label="Refreshing"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-refresh"/></svg></button><button type="button" class="x-icon" title="Settings (Cmd ,)" aria-label="Settings"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-gear"/></svg></button></div>
     </header>
     <ul class="x-list">
     <li class="x-acct" data-pace="none" data-state="loading">
@@ -407,47 +386,44 @@
 <figure class="x-state"><figcaption><strong>No accounts</strong><span>One action. It opens Settings on the Accounts pane.</span></figcaption><div class="x-pop" role="group" aria-label="Agent Usage popover">
     <header class="x-head">
       <div><p class="x-answer">No accounts yet</p></div>
-      <div class="x-tools"><button type="button" class="x-icon" title="Refresh all (Cmd R)" aria-label="Refresh all accounts"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-refresh"/></svg></button><button type="button" class="x-icon" title="Settings (Cmd ,)" aria-label="Settings"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-gear"/></svg></button></div>
+      <div class="x-tools"><button type="button" class="x-icon" title="Refresh (Cmd R)" aria-label="Refresh all accounts"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-refresh"/></svg></button><button type="button" class="x-icon" title="Settings (Cmd ,)" aria-label="Settings"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-gear"/></svg></button></div>
     </header>
     <div class="x-empty"><p>Add a Claude Code or Codex login to see its pace here.</p><button type="button" class="x-primary">Add account…</button></div>
   </div></figure>
-<figure class="x-state"><figcaption><strong>Rate limited</strong><span>The last good reading shows as cached. Its own refresh waits for the next try; refresh all skips it.</span></figcaption><div class="x-pop" role="group" aria-label="Agent Usage popover">
+<figure class="x-state"><figcaption><strong>Rate limited</strong><span>The last good reading shows as stale, with the next try. The row has no Refresh of its own, since it could not help.</span></figcaption><div class="x-pop" role="group" aria-label="Agent Usage popover">
     <header class="x-head">
-      <div><p class="x-answer"><span class="x-dot" data-pace="green"></span>Keep going on Claude Code</p><p class="x-also">Codex is rate limited. Personal is cached.</p></div>
-      <div class="x-tools"><button type="button" class="x-icon" title="Refresh all (Cmd R)" aria-label="Refresh all accounts"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-refresh"/></svg></button><button type="button" class="x-icon" title="Settings (Cmd ,)" aria-label="Settings"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-gear"/></svg></button></div>
+      <div><p class="x-answer"><span class="x-dot" data-pace="green"></span>Keep going on Claude Code</p><p class="x-also">Codex is rate limited. Personal's reading is 16h old.</p></div>
+      <div class="x-tools"><button type="button" class="x-icon" title="Refresh (Cmd R)" aria-label="Refresh all accounts"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-refresh"/></svg></button><button type="button" class="x-icon" title="Settings (Cmd ,)" aria-label="Settings"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-gear"/></svg></button></div>
     </header>
     <ul class="x-list">
     <li class="x-acct" data-pace="green" data-state="live">
       <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d13"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-claude"/></svg></span><span class="x-name">Claude Code</span><span class="x-verdict"><b>33%</b> left today</span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
-        <span class="x-meter" role="img" aria-label="42% of the week used. Today's pace line is at 75%."><i class="x-used" style="--to:42"></i><i class="x-room" style="--from:42;--to:75"></i><i class="x-line" style="--to:75"></i></span>
-        <span class="x-facts"><span>week 42% · last 5h 6%</span><span>resets Thu · 3d 2h</span></span>
+        <span class="x-meter" role="img" aria-label="42% of the week used."><i class="x-used" style="--to:42"></i></span>
+        <span class="x-facts"><span>week 42% · 5h 6%</span><span>resets Thu · 3d 2h</span></span>
       </button>
       
       <div class="x-detail" id="pop-d13" hidden>
-        <dl><dt>Today</dt><dd>33% left · day 3 of 4 · 25% a day</dd><dt>Week</dt><dd>42% used · 58% left</dd><dt>Last 5h</dt><dd>6% used</dd><dt>Resets</dt><dd>Thu 24 Dec 8:00 pm · in 3d 2h</dd><dt>Read</dt><dd>5:10 pm · live</dd></dl>
-        <div class="x-detail-foot"><code>agent-usage claude</code><button type="button" class="x-mini" aria-label="Refresh Claude Code"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-refresh"/></svg>Refresh</button></div>
+        <dl><dt>Today</dt><dd>Day 3 of 4 · 25% of the week a day</dd><dt>5h</dt><dd>Week used in the last 5 hours</dd><dt>Resets</dt><dd>Thu 24 Dec 8:00 pm</dd><dt>Updated</dt><dd>5:10 pm</dd><dt>Terminal</dt><dd><code>agent-usage claude</code></dd></dl>
       </div>
     </li>
-    <li class="x-acct" data-pace="none" data-state="cached">
-      <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d14"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-codex"/></svg></span><span class="x-name">Codex</span><span class="x-verdict"><b>Cached</b></span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
-        <span class="x-meter" role="img" aria-label="55% of the week used. Today's pace line is at 50%."><i class="x-used" style="--to:55"></i><i class="x-line" style="--to:50"></i></span>
-        <span class="x-facts"><span>week 55% · last 5h 11%</span><span>resets Sat · 4d 18h</span></span>
+    <li class="x-acct" data-pace="none" data-state="stale">
+      <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d14"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-codex"/></svg></span><span class="x-name">Codex</span><span class="x-verdict"><b>Stale</b> · 15m old</span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
+        <span class="x-meter" role="img" aria-label="55% of the week used, when last read."><i class="x-used" style="--to:55"></i></span>
+        <span class="x-facts"><span>week 55% · 5h 11%</span><span>resets Sat · 4d 18h</span></span>
       </button>
-      <div class="x-note" data-kind="clock"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-clock"/></svg><span>Rate limited · cached 4:55 pm · next try 5:25 pm</span></div>
+      <div class="x-note" data-kind="clock"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-clock"/></svg><span>Rate limited · next try 5:25 pm</span></div>
       <div class="x-detail" id="pop-d14" hidden>
-        <dl><dt>Today</dt><dd>Unknown until it refreshes</dd><dt>Week</dt><dd>55% used · 45% left</dd><dt>Last 5h</dt><dd>11% used · burning 53% a day</dd><dt>Resets</dt><dd>Sat 26 Dec 12:05 pm · in 4d 18h</dd><dt>Read</dt><dd>4:55 pm · cached</dd></dl>
-        <div class="x-detail-foot"><code>agent-usage codex</code><button type="button" class="x-mini" aria-label="Refresh Codex"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-refresh"/></svg>Refresh</button></div>
+        <dl><dt>5h</dt><dd>Week used in the last 5 hours</dd><dt>Resets</dt><dd>Sat 26 Dec 12:05 pm</dd><dt>Updated</dt><dd>4:55 pm</dd><dt>Terminal</dt><dd><code>agent-usage codex</code></dd></dl>
       </div>
     </li>
-    <li class="x-acct" data-pace="none" data-state="cached">
-      <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d15"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-claude-alt"/></svg></span><span class="x-name">Personal</span><span class="x-verdict"><b>Cached</b></span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
-        <span class="x-meter" role="img" aria-label="22% of the week used. Today's pace line is at 75%."><i class="x-used" style="--to:22"></i><i class="x-room" style="--from:22;--to:75"></i><i class="x-line" style="--to:75"></i></span>
-        <span class="x-facts"><span>week 22% · session 20%</span><span>resets Fri · 3d 17h</span></span>
+    <li class="x-acct" data-pace="none" data-state="stale">
+      <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d15"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-claude-alt"/></svg></span><span class="x-name">Personal</span><span class="x-verdict"><b>Stale</b> · 16h old</span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
+        <span class="x-meter" role="img" aria-label="22% of the week used, when last read."><i class="x-used" style="--to:22"></i></span>
+        <span class="x-facts"><span>week 22% · 5h 20%</span><span>resets Fri · 3d 17h</span></span>
       </button>
-      <div class="x-note" data-kind="clock"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-clock"/></svg><span>Read 1:15 am. Could not refresh.</span><button type="button" class="x-mini">Refresh</button></div>
+      <div class="x-note" data-kind="clock"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-clock"/></svg><span>Could not refresh</span><button type="button" class="x-mini">Refresh</button></div>
       <div class="x-detail" id="pop-d15" hidden>
-        <dl><dt>Today</dt><dd>Unknown until it refreshes</dd><dt>Week</dt><dd>22% used · 78% left</dd><dt>Session</dt><dd>20% used</dd><dt>Resets</dt><dd>Fri 25 Dec 10:59 am · in 3d 17h</dd><dt>Read</dt><dd>1:15 am · cached</dd></dl>
-        <div class="x-detail-foot"><code>agent-usage personal</code><button type="button" class="x-mini" aria-label="Refresh Personal"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-refresh"/></svg>Refresh</button></div>
+        <dl><dt>5h</dt><dd>Used of a separate 5-hour limit</dd><dt>Resets</dt><dd>Fri 25 Dec 10:59 am</dd><dt>Updated</dt><dd>1:15 am</dd><dt>Cause</dt><dd>Timed out.</dd><dt>Terminal</dt><dd><code>agent-usage personal</code></dd></dl>
       </div>
     </li>
     </ul>
@@ -455,92 +431,85 @@
 <figure class="x-state"><figcaption><strong>One account</strong><span>The single row opens by default; there is room to spare.</span></figcaption><div class="x-pop" role="group" aria-label="Agent Usage popover">
     <header class="x-head">
       <div><p class="x-answer"><span class="x-dot" data-pace="green"></span>Keep going on Claude Code</p></div>
-      <div class="x-tools"><button type="button" class="x-icon" title="Refresh all (Cmd R)" aria-label="Refresh all accounts"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-refresh"/></svg></button><button type="button" class="x-icon" title="Settings (Cmd ,)" aria-label="Settings"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-gear"/></svg></button></div>
+      <div class="x-tools"><button type="button" class="x-icon" title="Refresh (Cmd R)" aria-label="Refresh all accounts"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-refresh"/></svg></button><button type="button" class="x-icon" title="Settings (Cmd ,)" aria-label="Settings"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-gear"/></svg></button></div>
     </header>
     <ul class="x-list">
     <li class="x-acct" data-pace="green" data-state="live">
       <button type="button" class="x-row" aria-expanded="true" aria-controls="pop-d16"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-claude"/></svg></span><span class="x-name">Claude Code</span><span class="x-verdict"><b>33%</b> left today</span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
-        <span class="x-meter" role="img" aria-label="42% of the week used. Today's pace line is at 75%."><i class="x-used" style="--to:42"></i><i class="x-room" style="--from:42;--to:75"></i><i class="x-line" style="--to:75"></i></span>
-        <span class="x-facts"><span>week 42% · last 5h 6%</span><span>resets Thu · 3d 2h</span></span>
+        <span class="x-meter" role="img" aria-label="42% of the week used."><i class="x-used" style="--to:42"></i></span>
+        <span class="x-facts"><span>week 42% · 5h 6%</span><span>resets Thu · 3d 2h</span></span>
       </button>
       
       <div class="x-detail" id="pop-d16">
-        <dl><dt>Today</dt><dd>33% left · day 3 of 4 · 25% a day</dd><dt>Week</dt><dd>42% used · 58% left</dd><dt>Last 5h</dt><dd>6% used</dd><dt>Resets</dt><dd>Thu 24 Dec 8:00 pm · in 3d 2h</dd><dt>Read</dt><dd>5:10 pm · live</dd></dl>
-        <div class="x-detail-foot"><code>agent-usage claude</code><button type="button" class="x-mini" aria-label="Refresh Claude Code"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-refresh"/></svg>Refresh</button></div>
+        <dl><dt>Today</dt><dd>Day 3 of 4 · 25% of the week a day</dd><dt>5h</dt><dd>Week used in the last 5 hours</dd><dt>Resets</dt><dd>Thu 24 Dec 8:00 pm</dd><dt>Updated</dt><dd>5:10 pm</dd><dt>Terminal</dt><dd><code>agent-usage claude</code></dd></dl>
       </div>
     </li>
     </ul>
   </div></figure>
 <figure class="x-state"><figcaption><strong>Six accounts</strong><span>Same rows, no second layout. Past eight the list scrolls under a fixed header.</span></figcaption><div class="x-pop" role="group" aria-label="Agent Usage popover">
     <header class="x-head">
-      <div><p class="x-answer"><span class="x-dot" data-pace="green"></span>Keep going on Claude Code</p><p class="x-also">Codex is over. Work is tight. Personal is cached.</p></div>
-      <div class="x-tools"><button type="button" class="x-icon" title="Refresh all (Cmd R)" aria-label="Refresh all accounts"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-refresh"/></svg></button><button type="button" class="x-icon" title="Settings (Cmd ,)" aria-label="Settings"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-gear"/></svg></button></div>
+      <div><p class="x-answer"><span class="x-dot" data-pace="surplus"></span>Keep going on Client</p><p class="x-also">Codex is 5% over today's pace. Personal's reading is 16h old. Work has 8% left today.</p></div>
+      <div class="x-tools"><button type="button" class="x-icon" title="Refresh (Cmd R)" aria-label="Refresh all accounts"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-refresh"/></svg></button><button type="button" class="x-icon" title="Settings (Cmd ,)" aria-label="Settings"><svg width="16" height="16" aria-hidden="true"><use href="#pop-i-gear"/></svg></button></div>
     </header>
     <ul class="x-list">
     <li class="x-acct" data-pace="green" data-state="live">
       <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d17"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-claude"/></svg></span><span class="x-name">Claude Code</span><span class="x-verdict"><b>33%</b> left today</span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
-        <span class="x-meter" role="img" aria-label="42% of the week used. Today's pace line is at 75%."><i class="x-used" style="--to:42"></i><i class="x-room" style="--from:42;--to:75"></i><i class="x-line" style="--to:75"></i></span>
-        <span class="x-facts"><span>week 42% · last 5h 6%</span><span>resets Thu · 3d 2h</span></span>
+        <span class="x-meter" role="img" aria-label="42% of the week used."><i class="x-used" style="--to:42"></i></span>
+        <span class="x-facts"><span>week 42% · 5h 6%</span><span>resets Thu · 3d 2h</span></span>
       </button>
       
       <div class="x-detail" id="pop-d17" hidden>
-        <dl><dt>Today</dt><dd>33% left · day 3 of 4 · 25% a day</dd><dt>Week</dt><dd>42% used · 58% left</dd><dt>Last 5h</dt><dd>6% used</dd><dt>Resets</dt><dd>Thu 24 Dec 8:00 pm · in 3d 2h</dd><dt>Read</dt><dd>5:10 pm · live</dd></dl>
-        <div class="x-detail-foot"><code>agent-usage claude</code><button type="button" class="x-mini" aria-label="Refresh Claude Code"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-refresh"/></svg>Refresh</button></div>
+        <dl><dt>Today</dt><dd>Day 3 of 4 · 25% of the week a day</dd><dt>5h</dt><dd>Week used in the last 5 hours</dd><dt>Resets</dt><dd>Thu 24 Dec 8:00 pm</dd><dt>Updated</dt><dd>5:10 pm</dd><dt>Terminal</dt><dd><code>agent-usage claude</code></dd></dl>
       </div>
     </li>
     <li class="x-acct" data-pace="red" data-state="live">
       <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d18"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-codex"/></svg></span><span class="x-name">Codex</span><span class="x-verdict"><b>5%</b> over today</span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
-        <span class="x-meter" role="img" aria-label="55% of the week used. Today's pace line is at 50%."><i class="x-used" style="--to:55"></i><i class="x-line" style="--to:50"></i></span>
-        <span class="x-facts"><span>week 55% · last 5h 11%</span><span>resets Sat · 4d 18h</span></span>
+        <span class="x-meter" role="img" aria-label="55% of the week used."><i class="x-used" style="--to:55"></i></span>
+        <span class="x-facts"><span>week 55% · 5h 11%</span><span>resets Sat · 4d 18h</span></span>
       </button>
       <div class="x-note" data-kind="warn"><span class="x-dot"></span><span>Out ~Tue at this rate · 53% a day</span></div>
       <div class="x-detail" id="pop-d18" hidden>
-        <dl><dt>Today</dt><dd>5% over · day 2 of 4 · 25% a day</dd><dt>Week</dt><dd>55% used · 45% left</dd><dt>Last 5h</dt><dd>11% used · burning 53% a day</dd><dt>Resets</dt><dd>Sat 26 Dec 12:05 pm · in 4d 18h</dd><dt>Read</dt><dd>5:10 pm · live</dd></dl>
-        <div class="x-detail-foot"><code>agent-usage codex</code><button type="button" class="x-mini" aria-label="Refresh Codex"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-refresh"/></svg>Refresh</button></div>
+        <dl><dt>Today</dt><dd>Day 2 of 4 · 25% of the week a day</dd><dt>5h</dt><dd>Week used in the last 5 hours</dd><dt>Resets</dt><dd>Sat 26 Dec 12:05 pm</dd><dt>Updated</dt><dd>5:10 pm</dd><dt>Terminal</dt><dd><code>agent-usage codex</code></dd></dl>
       </div>
     </li>
-    <li class="x-acct" data-pace="none" data-state="cached">
-      <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d19"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-claude-alt"/></svg></span><span class="x-name">Personal</span><span class="x-verdict"><b>Cached</b></span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
-        <span class="x-meter" role="img" aria-label="22% of the week used. Today's pace line is at 75%."><i class="x-used" style="--to:22"></i><i class="x-room" style="--from:22;--to:75"></i><i class="x-line" style="--to:75"></i></span>
-        <span class="x-facts"><span>week 22% · session 20%</span><span>resets Fri · 3d 17h</span></span>
+    <li class="x-acct" data-pace="none" data-state="stale">
+      <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d19"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-claude-alt"/></svg></span><span class="x-name">Personal</span><span class="x-verdict"><b>Stale</b> · 16h old</span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
+        <span class="x-meter" role="img" aria-label="22% of the week used, when last read."><i class="x-used" style="--to:22"></i></span>
+        <span class="x-facts"><span>week 22% · 5h 20%</span><span>resets Fri · 3d 17h</span></span>
       </button>
-      <div class="x-note" data-kind="clock"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-clock"/></svg><span>Read 1:15 am. Could not refresh.</span><button type="button" class="x-mini">Refresh</button></div>
+      <div class="x-note" data-kind="clock"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-clock"/></svg><span>Could not refresh</span><button type="button" class="x-mini">Refresh</button></div>
       <div class="x-detail" id="pop-d19" hidden>
-        <dl><dt>Today</dt><dd>Unknown until it refreshes</dd><dt>Week</dt><dd>22% used · 78% left</dd><dt>Session</dt><dd>20% used</dd><dt>Resets</dt><dd>Fri 25 Dec 10:59 am · in 3d 17h</dd><dt>Read</dt><dd>1:15 am · cached</dd></dl>
-        <div class="x-detail-foot"><code>agent-usage personal</code><button type="button" class="x-mini" aria-label="Refresh Personal"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-refresh"/></svg>Refresh</button></div>
+        <dl><dt>5h</dt><dd>Used of a separate 5-hour limit</dd><dt>Resets</dt><dd>Fri 25 Dec 10:59 am</dd><dt>Updated</dt><dd>1:15 am</dd><dt>Cause</dt><dd>Timed out.</dd><dt>Terminal</dt><dd><code>agent-usage personal</code></dd></dl>
       </div>
     </li>
     <li class="x-acct" data-pace="yellow" data-state="live">
       <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d20"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-claude"/></svg></span><span class="x-name">Work</span><span class="x-verdict"><b>8%</b> left today</span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
-        <span class="x-meter" role="img" aria-label="67% of the week used. Today's pace line is at 75%."><i class="x-used" style="--to:67"></i><i class="x-room" style="--from:67;--to:75"></i><i class="x-line" style="--to:75"></i></span>
-        <span class="x-facts"><span>week 67% · session 38%</span><span>resets Wed · 1d 20h</span></span>
+        <span class="x-meter" role="img" aria-label="67% of the week used."><i class="x-used" style="--to:67"></i></span>
+        <span class="x-facts"><span>week 67% · 5h 38%</span><span>resets Wed · 1d 20h</span></span>
       </button>
       
       <div class="x-detail" id="pop-d20" hidden>
-        <dl><dt>Today</dt><dd>8% left · day 3 of 4 · 25% a day</dd><dt>Week</dt><dd>67% used · 33% left</dd><dt>Session</dt><dd>38% used</dd><dt>Resets</dt><dd>Wed 23 Dec 1:10 pm · in 1d 20h</dd><dt>Read</dt><dd>5:10 pm · live</dd></dl>
-        <div class="x-detail-foot"><code>agent-usage work</code><button type="button" class="x-mini" aria-label="Refresh Work"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-refresh"/></svg>Refresh</button></div>
+        <dl><dt>Today</dt><dd>Day 3 of 4 · 25% of the week a day</dd><dt>5h</dt><dd>Used of a separate 5-hour limit</dd><dt>Resets</dt><dd>Wed 23 Dec 1:10 pm</dd><dt>Updated</dt><dd>5:10 pm</dd><dt>Terminal</dt><dd><code>agent-usage work</code></dd></dl>
       </div>
     </li>
     <li class="x-acct" data-pace="green" data-state="live">
       <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d21"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-codex"/></svg></span><span class="x-name">Codex team</span><span class="x-verdict"><b>32%</b> left today</span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
-        <span class="x-meter" role="img" aria-label="18% of the week used. Today's pace line is at 50%."><i class="x-used" style="--to:18"></i><i class="x-room" style="--from:18;--to:50"></i><i class="x-line" style="--to:50"></i></span>
-        <span class="x-facts"><span>week 18% · last 5h 3%</span><span>resets Sun · 5d 6h</span></span>
+        <span class="x-meter" role="img" aria-label="18% of the week used."><i class="x-used" style="--to:18"></i></span>
+        <span class="x-facts"><span>week 18% · 5h 3%</span><span>resets Sun · 5d 18h</span></span>
       </button>
       
       <div class="x-detail" id="pop-d21" hidden>
-        <dl><dt>Today</dt><dd>32% left · day 2 of 4 · 25% a day</dd><dt>Week</dt><dd>18% used · 82% left</dd><dt>Last 5h</dt><dd>3% used</dd><dt>Resets</dt><dd>Sun 27 Dec 11:10 pm · in 5d 6h</dd><dt>Read</dt><dd>5:10 pm · live</dd></dl>
-        <div class="x-detail-foot"><code>agent-usage codex-team</code><button type="button" class="x-mini" aria-label="Refresh Codex team"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-refresh"/></svg>Refresh</button></div>
+        <dl><dt>Today</dt><dd>Day 2 of 4 · 25% of the week a day</dd><dt>5h</dt><dd>Week used in the last 5 hours</dd><dt>Resets</dt><dd>Sun 27 Dec 11:10 am</dd><dt>Updated</dt><dd>5:10 pm</dd><dt>Terminal</dt><dd><code>agent-usage codex-team</code></dd></dl>
       </div>
     </li>
     <li class="x-acct" data-pace="surplus" data-state="live">
       <button type="button" class="x-row" aria-expanded="false" aria-controls="pop-d22"><span class="x-glyph"><svg width="18" height="18" aria-hidden="true"><use href="#pop-g-claude-alt"/></svg></span><span class="x-name">Client</span><span class="x-verdict"><b>42%</b> left today</span><span class="x-chev"><svg width="10" height="10" aria-hidden="true"><use href="#pop-i-chevron"/></svg></span>
-        <span class="x-meter" role="img" aria-label="8% of the week used. Today's pace line is at 50%."><i class="x-used" style="--to:8"></i><i class="x-room" style="--from:8;--to:50"></i><i class="x-line" style="--to:50"></i></span>
-        <span class="x-facts"><span>week 8% · session 0%</span><span>resets Mon · 6d 22h</span></span>
+        <span class="x-meter" role="img" aria-label="8% of the week used."><i class="x-used" style="--to:8"></i></span>
+        <span class="x-facts"><span>week 8% · 5h 0%</span><span>resets Sat · 5d 6h</span></span>
       </button>
       
       <div class="x-detail" id="pop-d22" hidden>
-        <dl><dt>Today</dt><dd>42% left · day 2 of 4 · 25% a day</dd><dt>Week</dt><dd>8% used · 92% left</dd><dt>Session</dt><dd>0% used</dd><dt>Resets</dt><dd>Mon 28 Dec 3:10 pm · in 6d 22h</dd><dt>Read</dt><dd>5:10 pm · live</dd></dl>
-        <div class="x-detail-foot"><code>agent-usage client</code><button type="button" class="x-mini" aria-label="Refresh Client"><svg width="12" height="12" aria-hidden="true"><use href="#pop-i-refresh"/></svg>Refresh</button></div>
+        <dl><dt>Today</dt><dd>Day 2 of 4 · 25% of the week a day</dd><dt>5h</dt><dd>Used of a separate 5-hour limit</dd><dt>Resets</dt><dd>Sat 26 Dec 11:40 pm</dd><dt>Updated</dt><dd>5:10 pm</dd><dt>Terminal</dt><dd><code>agent-usage client</code></dd></dl>
       </div>
     </li>
     </ul>
@@ -551,9 +520,9 @@
 <table>
 <thead><tr><th scope="col">At rest</th><th scope="col">On click</th><th scope="col">Removed</th></tr></thead>
 <tbody><tr>
-<td>Name, verdict, today's headroom, week used, near-term used, reset day and countdown, one warning.</td>
-<td>Exact reset time, day count and daily budget, week left, burn rate, when it was read, per-account refresh, CLI name.</td>
-<td>Rings, alert banners, the separate details table, the footer, “Today's pace” title, “just now” on healthy rows.</td>
+<td>Name, verdict, today's headroom, week used, 5h used, reset day and countdown, one warning.</td>
+<td>Exact reset time, day count and daily allowance, what 5h measures, burn rate, last update, CLI name.</td>
+<td>Rings, alert banners, the separate details table, the footer, “Today's pace” title, “just now” on healthy rows, the pace tick and its tint on the bar, a Refresh in every opened row.</td>
 </tr></tbody>
 </table>
 </details>
@@ -563,7 +532,7 @@
 <p>Alternative: most urgent first. Faster to the problem row, but the popover and the menu bar stop lining up.</p>
 </div>
 <div class="gate" id="gate-cached">
-<p><strong>Cached readings.</strong> Pick: keep the week and near-term numbers, drop today's figure and the pace color, and leave the account out of the headline. Color then always means a live verdict.</p>
+<p><strong>Stale readings.</strong> Pick: keep the week and 5h numbers, say “Stale” and the age, fade the bar, drop today's figure and the pace color, and leave the account out of the recommendation. Color then always means a live verdict.</p>
 <p>Alternative: keep the pace color and rely on the note line alone, as today. Louder, but a stale green can read as permission.</p>
 </div>
 

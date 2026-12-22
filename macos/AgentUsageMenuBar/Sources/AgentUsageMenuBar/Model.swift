@@ -254,6 +254,19 @@ enum Format {
         Calendar.current.isDate(date, inSameDayAs: now) ? clock(date) : string(date, "EEE h:mm a")
     }
 
+    /// How old a reading is, in one unit: "under 1m", "20m", "16h", "3d". Nil for a time that has not
+    /// come yet, which only a wrong clock produces.
+    static func age(of date: Date, now: Date) -> String? {
+        let seconds = now.timeIntervalSince(date)
+        guard seconds >= 0 else { return nil }
+        let minutes = Int((seconds / 60).rounded())
+        if minutes < 1 { return "under 1m" }
+        if minutes < 60 { return "\(minutes)m" }
+        let hours = Int((seconds / 3_600).rounded())
+        if hours < 48 { return "\(hours)h" }
+        return "\(Int((seconds / 86_400).rounded()))d"
+    }
+
     /// "resets Thu · 3d 2h", or "reset Thu" once it has passed, which only an old reading can show.
     static func reset(_ date: Date, now: Date) -> String {
         date > now ? "resets \(weekday(date)) · \(countdown(to: date, from: now))" : "reset \(weekday(date))"

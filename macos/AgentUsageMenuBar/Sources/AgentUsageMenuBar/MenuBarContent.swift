@@ -13,11 +13,12 @@ struct MenuBarContent: Equatable {
         var glyph: AgentGlyph
         /// Color of the glyph; nil is neutral.
         var pace: PaceColor?
-        var week: Number?
-        var near: Number?
-        /// Stands where the numbers would be: "–" without a reading, "…" before the first one.
+        /// Today's headroom, the figure of the account's popover row: "28%" left, "−5%" over.
+        var number: Number?
+        /// Stands where the number would be: "–" without a reading, "…" before the first one.
         var placeholder: String?
-        var isCached = false
+        /// An old reading has no headroom to show, so a clock mark stands for it.
+        var isStale = false
         var spoken: String
     }
 
@@ -52,22 +53,28 @@ struct MenuBarContent: Equatable {
             return Account(glyph: glyph, placeholder: "–", spoken: "\(row.label) signed out")
         case .failed:
             return Account(glyph: glyph, placeholder: "–", spoken: "\(row.label) no reading")
-        case .live(let reading), .cached(let reading):
-            let isCached = row.live == nil
+        case .cached:
+            return Account(glyph: glyph, isStale: true, spoken: "\(row.label) stale")
+        case .live(let reading):
+            let usedUp = reading.weekIsUsedUp || reading.sessionIsUsedUp
             var account = Account(
-                glyph: glyph, pace: reading.tone, isCached: isCached,
-                spoken: "\(row.label) \(RowVerdict(row).spoken), \(reading.usedFacts)")
+                glyph: glyph, pace: reading.tone,
+                spoken: "\(row.label) \(usedUp ? "0% left, " : "")\(RowVerdict(row).spoken)")
             if mode == .all || (mode == .offPace && reading.isOffPace) {
-                account.week = reading.week.map {
-                    Number(text: Format.percent($0.usedPct),
-                           pace: isCached ? nil : reading.weekIsUsedUp ? .red : reading.today?.pace)
-                }
-                account.near = reading.near.map {
-                    Number(text: Format.percent($0.usedPct), pace: isCached ? nil : $0.pace)
-                }
+                account.number = headroom(reading)
+                account.placeholder = account.number == nil ? "–" : nil
             }
             return account
         }
+    }
+
+    /// A used-up week or 5h limit leaves nothing, whatever today's share says. Over pace carries a
+    /// minus sign, so it reads without its color.
+    private static func headroom(_ reading: Reading) -> Number? {
+        if reading.weekIsUsedUp || reading.sessionIsUsedUp { return Number(text: "0%", pace: .red) }
+        guard let left = reading.today?.leftPct else { return nil }
+        let points = Int(abs(left).rounded())
+        return Number(text: left < 0 && points > 0 ? "\u{2212}\(points)%" : "\(points)%", pace: reading.tone)
     }
 }
 
@@ -79,8 +86,7 @@ enum MenuBarRenderer {
     /// The band the system gives an item's content, on plain and notched displays alike.
     static let height: CGFloat = 22
 
-    private static let weekFont = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
-    private static let nearFont = NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .medium)
+    private static let font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
     private static let glyphSize: CGFloat = 16
     private static let numberGap: CGFloat = 4
     private static let clockGap: CGFloat = 2
@@ -96,78 +102,43 @@ enum MenuBarRenderer {
         _ content: MenuBarContent, appearance: NSAppearance, height: CGFloat = height, scale: CGFloat? = nil
     ) -> NSImage {
         var runs: [Run] = []
-        let width: CGFloat
-        if let label = content.label {
-            let text = text((content.hasWarning ? "⚠\u{FE0E} " : "") + label, Theme.text2, weekFont)
-            runs = [.text(text, NSPoint(x: 0, y: (height - text.size().height) / 2))]
-            width = text.size().width
-        } else {
-            width = layOut(content, height: height, into: &runs)
-        }
-        return bake(runs, size: NSSize(width: max(1, ceil(width)), height: height),
-                    appearance: appearance, scale: scale)
-    }
-
-    /// Place every account left to right and return the width used.
-    ///
-    /// The near-term number is tucked under the week, right-aligned to it. Readings are digits and
-    /// `%`, which never reach below the baseline, so the two lines can overlap their empty line boxes
-    /// and only need `gap` between the ink. That is what allows 12 and 10 pt in a 22 pt band. The two
-    /// baselines are the same for every account.
-    private static func layOut(_ content: MenuBarContent, height: CGFloat, into runs: inout [Run]) -> CGFloat {
-        let columnGap: CGFloat = content.mode == .icons ? 4 : 7
-        let gap: CGFloat = 1.75
-        let nearInk = inkHeight(nearFont), weekInk = inkHeight(weekFont)
-        let weekBaseline = max((height - nearInk - gap - weekInk) / 2, 0) + nearInk + gap
-        // `draw(at:)` places the bottom of the line box, which sits a descender below the baseline.
-        let weekY = weekBaseline + weekFont.descender
-        let nearY = weekBaseline - nearInk - gap + nearFont.descender
-
         var x: CGFloat = 0
-        for (index, account) in content.accounts.enumerated() {
-            if index > 0 { x += columnGap }
-            if let glyph = AgentAssets.tinted(account.glyph, color: Theme.pace(account.pace), size: glyphSize) {
-                runs.append(.image(glyph, NSPoint(x: x, y: (height - glyphSize) / 2)))
-            }
-            x += glyphSize
-            if let placeholder = account.placeholder {
-                let text = text(placeholder, Theme.text2, weekFont)
-                runs.append(.text(text, NSPoint(x: x + numberGap, y: (height - text.size().height) / 2)))
-                x += numberGap + text.size().width
-            }
-            if let week = account.week {
-                let weekText = text(week.text, Theme.pace(week.pace), weekFont)
-                let start = x + numberGap
-                var end = start + weekText.size().width
-                if let near = account.near {
-                    let nearText = text(near.text, Theme.pace(near.pace), nearFont)
-                    // A near-term number wider than the week grows to the right, never over the glyph.
-                    let nearX = max(start, end - nearText.size().width)
-                    runs.append(.text(weekText, NSPoint(x: start, y: weekY)))
-                    runs.append(.text(nearText, NSPoint(x: nearX, y: nearY)))
-                    end = max(end, nearX + nearText.size().width)
-                } else {
-                    runs.append(.text(weekText, NSPoint(x: start, y: (height - weekText.size().height) / 2)))
+        /// Sets one line of text at `x`, centered in the band.
+        func place(_ string: String, _ color: NSColor) {
+            let line = text(string, color, font)
+            runs.append(.text(line, NSPoint(x: x, y: (height - line.size().height) / 2)))
+            x += line.size().width
+        }
+        if let label = content.label {
+            place((content.hasWarning ? "⚠\u{FE0E} " : "") + label, Theme.text2)
+        } else {
+            // Every account is a glyph, then at most one thing after it: a number, a placeholder or
+            // the clock mark of an old reading.
+            for (index, account) in content.accounts.enumerated() {
+                if index > 0 { x += content.mode == .icons ? 4 : 7 }
+                if let glyph = AgentAssets.tinted(account.glyph, color: Theme.pace(account.pace), size: glyphSize) {
+                    runs.append(.image(glyph, NSPoint(x: x, y: (height - glyphSize) / 2)))
                 }
-                x = end
-            }
-            if account.isCached {
-                runs.append(.clock(NSPoint(x: x + clockGap, y: height - 2 - clockSize)))
-                x += clockGap + clockSize
+                x += glyphSize
+                if let number = account.number {
+                    x += numberGap
+                    place(number.text, Theme.pace(number.pace))
+                } else if let placeholder = account.placeholder {
+                    x += numberGap
+                    place(placeholder, Theme.text2)
+                }
+                if account.isStale {
+                    runs.append(.clock(NSPoint(x: x + clockGap, y: (height - clockSize) / 2)))
+                    x += clockGap + clockSize
+                }
             }
         }
-        return x
+        return bake(runs, size: NSSize(width: max(1, ceil(x)), height: height),
+                    appearance: appearance, scale: scale)
     }
 
     private static func text(_ string: String, _ color: NSColor, _ font: NSFont) -> NSAttributedString {
         NSAttributedString(string: string, attributes: [.foregroundColor: color, .font: font])
-    }
-
-    /// Height of the drawn digits and `%`, which overshoots the cap height.
-    private static func inkHeight(_ font: NSFont) -> CGFloat {
-        text("0%", .black, font).boundingRect(
-            with: CGSize(width: 1_000, height: 1_000),
-            options: [.usesLineFragmentOrigin, .usesDeviceMetrics]).height
     }
 
     /// The mark that says "this is an old reading": a small clock in the text color.

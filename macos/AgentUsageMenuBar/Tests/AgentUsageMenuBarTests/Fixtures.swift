@@ -117,12 +117,13 @@ enum Sample {
     static let codexTeam = TrackedAccount(name: "codex-team", agent: "codex", dir: "~/.codex-team", label: "Codex team")
     static let client = TrackedAccount(name: "client", agent: "claude", dir: "~/.claude-client")
 
+    /// The stub's budget is 25% a day, so `left` plus `used` is 25 times `day`.
     static func live(
-        _ verdict: Verdict, left: Double, _ pace: PaceColor, used: Double, resets: Double,
+        _ verdict: Verdict, left: Double, _ pace: PaceColor, used: Double, day: Int = 3, resets: Double,
         near: Reading.Near? = nil, burn: Reading.Burn? = nil
     ) -> Reading {
         Reading(name: "", agent: "claude", label: "", verdict: verdict, summary: "", health: .live,
-                readAt: fixedNow, today: .init(leftPct: left, pace: pace, day: 3),
+                readAt: fixedNow, today: .init(leftPct: left, pace: pace, day: day),
                 week: .init(usedPct: used, resetsAt: hours(resets)), near: near, burn: burn)
     }
 
@@ -135,9 +136,9 @@ enum Sample {
     }
 
     static let claudeLive = live(.ok, left: 33, .green, used: 42, resets: 74.834, near: last5h(6))
-    static let codexOver = live(.over, left: -5, .red, used: 55, resets: 114.9167, near: last5h(11),
+    static let codexOver = live(.over, left: -5, .red, used: 55, day: 2, resets: 114.9167, near: last5h(11),
                                 burn: .init(pctPerDay: 53, outAt: hours(20)))
-    static let codexFine = live(.ok, left: 19, .green, used: 31, resets: 114.9167, near: last5h(4))
+    static let codexFine = live(.ok, left: 19, .green, used: 31, day: 2, resets: 114.9167, near: last5h(4))
     static let personalLive = live(.ok, left: 53, .surplus, used: 22, resets: 89.8167, near: session(20))
     static let personalCached = Reading(
         name: "", agent: "claude", label: "", verdict: .cached, summary: "Cached.", health: .cached,
@@ -171,8 +172,8 @@ enum Sample {
     static func six() -> StubCLI {
         cli([(claude, claudeLive), (codex, codexOver), (personal, personalCached),
              (work, live(.tight, left: 8, .yellow, used: 67, resets: 44.8, near: session(38))),
-             (codexTeam, live(.ok, left: 32, .green, used: 18, resets: 150, near: last5h(3))),
-             (client, live(.ok, left: 42, .surplus, used: 8, resets: 166.5, near: session(0)))])
+             (codexTeam, live(.ok, left: 32, .green, used: 18, day: 2, resets: 138, near: last5h(3))),
+             (client, live(.ok, left: 42, .surplus, used: 8, day: 2, resets: 126.5, near: session(0)))])
     }
 }
 
