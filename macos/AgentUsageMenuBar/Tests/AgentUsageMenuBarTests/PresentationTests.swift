@@ -106,7 +106,7 @@ struct ProcessCLITests {
     @Test func refusalsKeepTheirKindAndWords() throws {
         let (cli, _) = try script(
             #"{"error": {"kind": "config", "message": "unknown key", "path": "~/x.json", "line": 3}}"#, status: 2)
-        #expect(throws: CLIError(kind: .config, message: "unknown key", path: "~/x.json", line: 3)) {
+        #expect(throws: CLIError(kind: .config, message: "unknown key", reason: "config", path: "~/x.json", line: 3)) {
             try cli.config()
         }
     }

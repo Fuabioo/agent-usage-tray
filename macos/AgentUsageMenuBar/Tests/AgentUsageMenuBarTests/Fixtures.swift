@@ -18,6 +18,7 @@ final class StubCLI: UsageCLI {
     var duringUsage: (() -> Void)?
     /// Answers for names that must be refused.
     var refusals: [String: String] = [:]
+    var refusalReason: String?
     private(set) var log: [String] = []
     private let lock = NSRecursiveLock()
 
@@ -71,7 +72,7 @@ final class StubCLI: UsageCLI {
     func version() throws -> VersionDocument { VersionDocument(version: "0.2.0", commit: "f12ebda") }
 
     private func check(_ name: String) throws {
-        if let message = refusals[name] { throw CLIError(kind: .refused, message: message) }
+        if let message = refusals[name] { throw CLIError(kind: .refused, message: message, reason: refusalReason) }
         if let owner = document.accounts.first(where: { $0.name == name }) {
             throw CLIError(kind: .refused, message: "\"\(name)\" is already the name of \(owner.displayDir).")
         }

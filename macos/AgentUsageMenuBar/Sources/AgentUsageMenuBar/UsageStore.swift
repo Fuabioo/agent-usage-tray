@@ -166,28 +166,26 @@ final class UsageStore: ObservableObject {
         let generation = generation
         let importer = importAttempted ? nil : LegacyImport(defaults: settings.defaults, cli: cli)
         queue.async { [cli, weak self] in
-            let outcome = Self.poll(cli: cli, importer: importer, fresh: fresh) { config in
+            // The import is applied before the numbers are asked for, which can take minutes: by then
+            // it is already recorded as done.
+            let onImport = { imported in DispatchQueue.main.async { self?.applyImport(imported) } }
+            let outcome = Self.poll(cli: cli, importer: importer, fresh: fresh, onImport: onImport) { config in
                 DispatchQueue.main.async { self?.show(config, generation: generation) }
             }
             DispatchQueue.main.async { self?.finish(outcome, generation: generation) }
         }
     }
 
-    private struct PollOutcome {
-        var imported: Result<LegacyImport.Outcome, CLIError>?
-        var result: Result<(ConfigDocument, UsageReport), CLIError>
-    }
+    private typealias PollOutcome = Result<(ConfigDocument, UsageReport), CLIError>
 
     private static func poll(
-        cli: UsageCLI, importer: LegacyImport?, fresh: Bool, onConfig: (ConfigDocument) -> Void
+        cli: UsageCLI, importer: LegacyImport?, fresh: Bool,
+        onImport: (Result<LegacyImport.Outcome, CLIError>) -> Void, onConfig: (ConfigDocument) -> Void
     ) -> PollOutcome {
-        var imported: Result<LegacyImport.Outcome, CLIError>?
-        if let importer, !importer.isDone {
+        if let importer {
             let attempt = Result { try importer.run() }.mapError(asCLIError)
-            imported = attempt
-            if case .failure(let error) = attempt, error.kind != .failed {
-                return PollOutcome(imported: imported, result: .failure(error))
-            }
+            onImport(attempt)
+            if case .failure(let error) = attempt, error.kind != .failed { return .failure(error) }
         }
         do {
             var before = try cli.config()
@@ -196,14 +194,14 @@ final class UsageStore: ObservableObject {
                 let report = try cli.usage(fresh: fresh)
                 let after = try cli.config()
                 if after.accounts == before.accounts {
-                    return PollOutcome(imported: imported, result: .success((after, report)))
+                    return .success((after, report))
                 }
                 before = after
             }
-            return PollOutcome(imported: imported, result: .failure(CLIError(
-                kind: .failed, message: "The account list kept changing during the reading.")))
+            return .failure(CLIError(
+                kind: .failed, message: "The account list kept changing during the reading."))
         } catch {
-            return PollOutcome(imported: imported, result: .failure(asCLIError(error)))
+            return .failure(asCLIError(error))
         }
     }
 
@@ -221,9 +219,8 @@ final class UsageStore: ObservableObject {
         isPolling = false
         now = clock()
         lastPoll = now
-        applyImport(outcome.imported)
         if generation == self.generation {
-            switch outcome.result {
+            switch outcome {
             case .success(let (document, report)):
                 adopt(document)
                 pollError = nil
@@ -241,7 +238,7 @@ final class UsageStore: ObservableObject {
         }
     }
 
-    private func applyImport(_ imported: Result<LegacyImport.Outcome, CLIError>?) {
+    private func applyImport(_ imported: Result<LegacyImport.Outcome, CLIError>) {
         switch imported {
         case .success(let outcome):
             importAttempted = true
@@ -252,8 +249,6 @@ final class UsageStore: ObservableObject {
             settings.addNotice(error.message)
         case .failure:
             break // The config or the CLI is unusable; the next poll tries the import again.
-        case nil:
-            importAttempted = true
         }
     }
 
@@ -271,6 +266,9 @@ final class UsageStore: ObservableObject {
         let reading = reading.flatMap { $0.agent == account.agent ? $0 : nil } ?? Reading(
             name: account.name, agent: account.agent, label: account.displayLabel, verdict: .error,
             summary: "agent-usage gave no reading for this account.", health: .missing)
+        // A slow poll can finish after a refresh of one account that read newer numbers.
+        if let kept = readings[account.id]?.reading.readAt, let readAt = reading.readAt,
+           readAt < kept, kept <= now { return }
         readings[account.id] = StoredReading(
             reading: reading, workDays: report.workDays, dailyBudget: report.dailyBudget)
     }

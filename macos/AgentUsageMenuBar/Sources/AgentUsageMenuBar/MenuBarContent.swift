@@ -56,7 +56,7 @@ struct MenuBarContent: Equatable {
             let isCached = row.live == nil
             var account = Account(
                 glyph: glyph, pace: reading.tone, isCached: isCached,
-                spoken: "\(row.label) \(isCached ? "cached, " : "")\(reading.usedFacts)")
+                spoken: "\(row.label) \(RowVerdict(row).spoken), \(reading.usedFacts)")
             if mode == .all || (mode == .offPace && reading.isOffPace) {
                 account.week = reading.week.map {
                     Number(text: Format.percent($0.usedPct),

@@ -68,6 +68,18 @@ import Testing
         #expect(cli.log.last { $0.hasPrefix("usage") } == "usage personal")
     }
 
+    @Test func aSlowPollKeepsANewerReading() async throws {
+        let cli = Sample.normal()
+        let store = try await loadedStore(cli)
+        var older = Sample.claudeLive.asCached()
+        older.readAt = hours(-1)
+        older.week?.usedPct = 10
+        cli.readings[Sample.claude.id] = older
+        store.refresh()
+        try await wait { !store.isPolling }
+        #expect(store.rows[0].live?.week?.usedPct == 42)
+    }
+
     @Test func changesGoThroughTheCLI() async throws {
         let cli = Sample.normal()
         let store = try await loadedStore(cli)
@@ -138,6 +150,29 @@ import Testing
         #expect(cli.document.accounts.map(\.name) == ["claude", "personal", "work"])
     }
 
+    @Test func anAccountWhoseFolderIsGoneIsGivenUpOnce() throws {
+        let cli = StubCLI([Sample.claude])
+        let defaults = temporaryDefaults()
+        let gone = LegacyImport.Account(id: "claude-gone", label: "Gone", configDir: "/nonexistent/.claude-gone")
+        defaults.set(try JSONEncoder().encode([gone]), forKey: LegacyImport.Key.accounts)
+        cli.refusals = ["gone": "no", "claude-gone": "no"]
+        cli.refusalReason = "no_login"
+        let importer = LegacyImport(defaults: defaults, cli: cli)
+        #expect(try importer.run().notices.count == 1)
+        #expect(importer.isDone)
+    }
+
+    @Test func anAccountImportedLaterKeepsItsOldVisibility() throws {
+        let cli = StubCLI([Sample.claude])
+        let defaults = try legacyDefaults()
+        defaults.set(["claude", "claude-work"], forKey: LegacyImport.Key.disabled)
+        cli.refusals = ["work": "no", "claude-work": "no"]
+        let importer = LegacyImport(defaults: defaults, cli: cli)
+        #expect(try importer.run().hidden == [Sample.claude.id])
+        cli.refusals = [:]
+        #expect(try importer.run().hidden == [Sample.work.id])
+    }
+
     @Test func anotherKeychainLoginIsNotImportedUnderTheFolder() throws {
         let cli = StubCLI([Sample.claude])
         let outcome = try LegacyImport(
@@ -152,5 +187,21 @@ import Testing
         defaults.set("claude-personal", forKey: LegacyImport.Key.selected)
         let outcome = try LegacyImport(defaults: defaults, cli: StubCLI([Sample.claude, Sample.codex])).run()
         #expect(outcome.hidden == [Sample.claude.id, Sample.codex.id, Sample.work.id])
+    }
+}
+
+struct ShellPathTests {
+    /// A profile that starts a program in the background leaves it holding the shell's output.
+    @Test func aProgramLeftRunningDoesNotHoldUpThePathCheck() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let shell = folder.appendingPathComponent("shell")
+        try "#!/bin/sh\n/bin/sleep 8 &\necho PATH=/one:/two\n".write(to: shell, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: shell.path)
+
+        let start = Date()
+        #expect(CommandLink.shellPath(shell: shell.path) == ["/one", "/two"])
+        #expect(Date().timeIntervalSince(start) < 4)
     }
 }

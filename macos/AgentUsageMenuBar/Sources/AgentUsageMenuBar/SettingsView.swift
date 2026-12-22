@@ -225,8 +225,7 @@ struct GeneralPane: View {
                             .font(Theme.mono).lineLimit(1).truncationMode(.middle).textSelection(.enabled)
                         Spacer(minLength: 8)
                         Button("Show in Finder") {
-                            NSWorkspace.shared.activateFileViewerSelecting(
-                                [URL(fileURLWithPath: Paths.expand(configPath))])
+                            NSWorkspace.shared.activateFileViewerSelecting([Self.nearestExisting(configPath)])
                         }
                     }
                     caption("Accounts and work days live here. Only the command line writes it; "
@@ -246,6 +245,15 @@ struct GeneralPane: View {
             commandLink.check()
             store.version { build = $0 }
         }
+    }
+
+    /// The file, or the closest folder above it: there is no file until a setting is changed.
+    private static func nearestExisting(_ path: String) -> URL {
+        var url = URL(fileURLWithPath: Paths.expand(path))
+        while url.path != "/", !FileManager.default.fileExists(atPath: url.path) {
+            url.deleteLastPathComponent()
+        }
+        return url
     }
 
     private var configPath: String { store.config?.location ?? "~/.config/agent-usage/config.json" }
@@ -293,6 +301,10 @@ private struct CommandLinkRow: View {
             return StatusLine(symbol: "exclamationmark.triangle",
                               title: command + Text(" is not on your PATH"),
                               detail: Text("Install links it at ") + ownPath + Text("."))
+        case .unknownPath:
+            return StatusLine(symbol: "exclamationmark.triangle",
+                              title: Text("Could not check your PATH"),
+                              detail: Text("Your shell did not answer. Install links it at ") + ownPath + Text("."))
         case .linkedOffPath:
             return StatusLine(symbol: "exclamationmark.triangle",
                               title: code("~/.local/bin") + Text(" is not on your PATH"),
@@ -315,7 +327,7 @@ private struct CommandLinkRow: View {
 
     @ViewBuilder private var action: some View {
         switch model.status {
-        case .notOnPath:
+        case .notOnPath, .unknownPath:
             Button("Install", action: model.install).buttonStyle(.borderedProminent)
         case .broken(_, isOurs: true):
             Button("Repair", action: model.install).buttonStyle(.borderedProminent)

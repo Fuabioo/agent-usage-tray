@@ -102,6 +102,7 @@ final class StatusItemController: NSObject {
     // MARK: - Menu
 
     private func showMenu() {
+        loginItem.reload()
         let menu = NSMenu()
         menu.autoenablesItems = false
         let refresh = menu.addItem(withTitle: "Refresh", action: #selector(refreshAll), keyEquivalent: "r")

@@ -3,9 +3,10 @@ import Foundation
 /// Moves the extra Claude Code logins, the work days and the menu bar choices that version 0.1 kept
 /// in `UserDefaults` to where they live now.
 ///
-/// It runs before the first poll, one CLI call at a time. Each login is ticked off only once the CLI
-/// lists its folder, so an interrupted import resumes with what is left and never brings back an
-/// account the owner has since stopped tracking. The old keys are read and never written.
+/// It runs before the first poll, one CLI call at a time. Each login is ticked off once the CLI lists
+/// its folder, or once it is clear that it never will, so an interrupted import resumes with what is
+/// left and never brings back an account the owner has since stopped tracking. The old keys are read
+/// and never written.
 struct LegacyImport {
     struct Account: Codable, Equatable {
         var id: String
@@ -60,6 +61,7 @@ struct LegacyImport {
         let accounts = try storedAccounts()
         var handled = Set(defaults.stringArray(forKey: Key.handled) ?? [])
         var refusals: [String] = []
+        var added: Set<String> = []
 
         for account in accounts where !handled.contains(account.id) {
             if config.accounts.contains(where: { $0.id == account.key }) {
@@ -74,7 +76,13 @@ struct LegacyImport {
                 do {
                     try add(account, config: config)
                 } catch let error as CLIError where error.kind == .refused {
-                    refusals.append("\(account.label) could not be imported: \(error.message)")
+                    let notice = "\(account.label) could not be imported: \(error.message)"
+                    if isFinal(error, for: account) {
+                        outcome.notices.append(notice)
+                        tickOff(account, in: &handled)
+                    } else {
+                        refusals.append(notice)
+                    }
                     continue
                 }
                 config = try cli.config()
@@ -82,9 +90,9 @@ struct LegacyImport {
                     refusals.append("\(account.label) could not be imported: agent-usage does not list it.")
                     continue
                 }
+                added.insert(account.key)
             }
-            handled.insert(account.id)
-            defaults.set(handled.sorted(), forKey: Key.handled)
+            tickOff(account, in: &handled)
         }
 
         if !defaults.bool(forKey: Key.workDaysDone) {
@@ -95,13 +103,27 @@ struct LegacyImport {
             defaults.set(true, forKey: Key.workDaysDone)
         }
 
-        if !defaults.bool(forKey: Key.visibilityDone) {
-            outcome.hidden = hiddenAccounts(accounts, config: config)
-            defaults.set(true, forKey: Key.visibilityDone)
-        }
+        // Applied once per account: afterwards the owner may have shown it again.
+        outcome.hidden = hiddenAccounts(accounts, config: config)
+        if defaults.bool(forKey: Key.visibilityDone) { outcome.hidden.formIntersection(added) }
+        defaults.set(true, forKey: Key.visibilityDone)
         outcome.notices += refusals
         if refusals.isEmpty { defaults.set(true, forKey: Key.done) }
         return outcome
+    }
+
+    private func tickOff(_ account: Account, in handled: inout Set<String>) {
+        handled.insert(account.id)
+        defaults.set(handled.sorted(), forKey: Key.handled)
+    }
+
+    /// Whether asking again later could not change the answer.
+    private func isFinal(_ refusal: CLIError, for account: Account) -> Bool {
+        switch refusal.reason {
+        case "already_tracked": return true
+        case "no_login": return !FileManager.default.fileExists(atPath: Paths.expand(account.configDir))
+        default: return false
+        }
     }
 
     /// Add under the short name, or under the full old id when the CLI refuses the short one.

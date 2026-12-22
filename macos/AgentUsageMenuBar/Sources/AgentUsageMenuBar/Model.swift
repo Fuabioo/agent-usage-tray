@@ -99,11 +99,10 @@ struct Reading: Codable, Equatable {
 /// `agent-usage config --json`.
 struct ConfigDocument: Codable, Equatable {
     var path: String?
-    var file: String?
     var workDays: Int
     var accounts: [TrackedAccount]
 
-    var location: String { path ?? file ?? "~/.config/agent-usage/config.json" }
+    var location: String { path ?? "~/.config/agent-usage/config.json" }
 }
 
 /// An account as the config file lists it.

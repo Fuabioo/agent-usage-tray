@@ -57,6 +57,9 @@ struct RowVerdict: Equatable {
     var words: String
     var isMuted = false
 
+    /// "33% left today", "cached"
+    var spoken: String { [figure, words].filter { !$0.isEmpty }.joined(separator: " ").lowercased() }
+
     init(_ row: AccountRow) {
         switch row.state {
         case .loading: self.init(words: "Reading…")

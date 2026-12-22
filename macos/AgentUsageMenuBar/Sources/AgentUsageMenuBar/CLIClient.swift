@@ -15,6 +15,8 @@ struct CLIError: Error, Equatable {
 
     var kind: Kind
     var message: String
+    /// The CLI's own word for the error, such as `no_login`.
+    var reason: String?
     var path: String?
     var line: Int?
 
@@ -133,7 +135,7 @@ final class ProcessCLI: UsageCLI {
             .decode(ErrorDocument.self, from: output.stdout).error else { return nil }
         return CLIError(
             kind: body.kind == "config" ? .config : .refused,
-            message: body.message, path: body.path, line: body.line)
+            message: body.message, reason: body.kind, path: body.path, line: body.line)
     }
 
     private func failure(_ output: Output) -> CLIError {
