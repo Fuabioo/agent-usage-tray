@@ -40,12 +40,24 @@ This asks all of them the same question: **can I keep going, or am I going to ru
 
 ## 📦 Install
 
-> [!NOTE]
-> **For now, build from source.** The Homebrew cask is ready but not published yet, and
-> `brew install fuabioo/tap/agent-usage` still gives you the old 0.1.0 CLI, which this page does not
-> describe.
+On an Apple Silicon Mac with macOS 13 or later:
 
-Needs macOS 13 or later, [Rust](https://rustup.rs) 1.89 or later and the Xcode Command Line Tools
+```sh
+brew tap fuabioo/tap && brew trust --cask fuabioo/tap/agent-usage
+brew install --cask fuabioo/tap/agent-usage
+open "/Applications/Agent Usage.app"
+```
+
+This installs the app and links the `agent-usage` command inside it. It reads your existing Claude Code and
+Codex logins, so there is nothing to configure. Because the app is not notarized, the cask removes the macOS
+quarantine flag from the app it installs, and from nothing else.
+
+<details>
+<summary><b>From source</b> (Intel Macs, or the CLI alone on Linux)</summary>
+
+<br/>
+
+The app needs macOS 13 or later, [Rust](https://rustup.rs) 1.89 or later and the Xcode Command Line Tools
 (`xcode-select --install`):
 
 ```sh
@@ -55,24 +67,10 @@ macos/build-app.sh /Applications      # builds "Agent Usage.app" there
 open "/Applications/Agent Usage.app"
 ```
 
-It reads your existing Claude Code and Codex logins, so there is nothing to configure. For the terminal
-command, open **Settings → General** and click **Install**: it links `~/.local/bin/agent-usage` to the CLI
-inside the app.
+For the terminal command, open **Settings → General** and click **Install**: it links
+`~/.local/bin/agent-usage` to the CLI inside the app.
 
 Only want the CLI, or on Linux? `cargo install --path crates/agent-usage-cli`
-
-<details>
-<summary><b>With Homebrew</b>, once the first cask is released (Apple Silicon)</summary>
-
-<br/>
-
-```sh
-brew tap fuabioo/tap && brew trust --cask fuabioo/tap/agent-usage
-brew install --cask fuabioo/tap/agent-usage
-```
-
-The cask installs the app and links `agent-usage` into it. Because the app is not notarized, the cask
-removes the macOS quarantine flag from the app it installs, and from nothing else.
 
 </details>
 
@@ -264,8 +262,8 @@ one module implementing `Provider` plus one line in the registry.
 | Component             | State                         |
 | --------------------- | ----------------------------- |
 | `agent-usage` CLI     | ✅ Claude Code and Codex, live |
-| macOS menu bar app    | ✅ built from source           |
-| Homebrew cask         | ⏳ first release pending       |
+| macOS menu bar app    | ✅ Homebrew or from source     |
+| Homebrew cask         | ✅ Apple Silicon               |
 | Linux COSMIC applet   | ⏳ planned                     |
 
 Design decisions: [architecture](docs/ADR/001-agent-agnostic-architecture.md) ·
