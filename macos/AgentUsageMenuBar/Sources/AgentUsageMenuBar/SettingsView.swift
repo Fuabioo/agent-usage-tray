@@ -1,393 +1,433 @@
 import SwiftUI
 
-/// The settings window content, ordered widest-scope first: what the menu bar shows, appearance,
-/// the work-days pace budget, and which agents are on — then, at the bottom, a block per agent for
-/// the settings only that agent has. Agent blocks go last because most of them are things one
-/// provider's API can't report rather than preferences, and reading them alongside app-wide
-/// settings is what made the window feel arbitrary.
-struct SettingsView: View {
+/// What every pane shares: the banners above it, and the lock while the config cannot be read.
+struct SettingsPaneFrame<Content: View>: View {
+    @ObservedObject var store: UsageStore
     @ObservedObject var settings: AppSettings
-    @ObservedObject var controller: DataController
+    @ViewBuilder var content: () -> Content
 
-    private let weekdaySymbols = ["S", "M", "T", "W", "T", "F", "S"]
-
-    // New-Claude-account form fields.
-    @State private var newAccountLabel = ""
-    @State private var newAccountConfigDir = ""
-    @State private var newAccountService = ""
-
-    // Hyper API key entry. Held only long enough to hand to the CLI — never persisted here.
-    @State private var hyperKeyEntry = ""
-    @State private var hyperKeyError: String?
-
-    /// Agents to list — whatever the CLI has reported (enabled or not).
-    private var knownAgents: [AgentDTO] {
-        var seen = Set<String>()
-        var result: [AgentDTO] = []
-        for snap in controller.merged where !seen.contains(snap.agent.id) {
-            seen.insert(snap.agent.id)
-            result.append(snap.agent)
+    var body: some View {
+        VStack(spacing: 12) {
+            if let error = store.blockingError {
+                ConfigBanner(store: store, error: error)
+            } else if !settings.notices.isEmpty {
+                NoticeBanner(notices: settings.notices, onDismiss: settings.dismissNotices)
+            }
+            content()
+                .disabled(store.blockingError != nil)
+                .opacity(store.blockingError == nil ? 1 : 0.45)
         }
-        return result
+        .padding(16)
+        .frame(width: SettingsWindowController.paneSize.width,
+               height: SettingsWindowController.paneSize.height, alignment: .top)
+        .font(Theme.body)
+        .foregroundStyle(.token(Theme.text))
+        .background(.token(Theme.surfaceSubtle))
+        .tint(.token(Theme.accent))
+    }
+}
+
+/// The app never writes a config it could not read, so it says where the problem is and locks.
+private struct ConfigBanner: View {
+    let store: UsageStore
+    let error: CLIError
+
+    var body: some View {
+        Banner(symbol: "exclamationmark.triangle",
+               title: error.kind == .config ? "The config file cannot be read" : "Agent Usage cannot run",
+               text: error.kind == .config
+                   ? "\(error.sentence) Nothing was changed. Settings are locked until the file is fixed."
+                   : error.message) {
+            if let path = error.path {
+                Button("Open file") {
+                    NSWorkspace.shared.open(URL(fileURLWithPath: Paths.expand(path)))
+                }
+            }
+            Button("Refresh") { store.refresh() }.disabled(store.isPolling)
+        }
+    }
+}
+
+private struct NoticeBanner: View {
+    let notices: [String]
+    let onDismiss: () -> Void
+
+    var body: some View {
+        Banner(symbol: "info.circle", title: "Something changed", text: notices.joined(separator: "\n")) {
+            Button("Dismiss", action: onDismiss)
+        }
+    }
+}
+
+private struct Banner<Buttons: View>: View {
+    let symbol: String
+    let title: String
+    let text: String
+    @ViewBuilder var buttons: () -> Buttons
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: symbol)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).fontWeight(.semibold)
+                ScrollView {
+                    Text(text)
+                        .font(Theme.caption)
+                        .foregroundStyle(.token(Theme.text2))
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(maxHeight: 96)
+                .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 8, content: buttons).padding(.top, 4)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .background(.token(Theme.surface), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.token(Theme.text)))
+    }
+}
+
+/// A small icon with a bold line and an explanation: login health, the command line link.
+struct StatusLine: View {
+    let symbol: String
+    let title: Text
+    let detail: Text?
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: symbol).frame(width: 14)
+            VStack(alignment: .leading, spacing: 1) {
+                title.fontWeight(.semibold)
+                detail?.foregroundColor(.token(Theme.text2)).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .font(Theme.caption)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A label on the left, right-aligned to one column, with its control beside it.
+struct FormRow<Content: View>: View {
+    let label: String
+    var labelWidth: CGFloat = 74
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(label)
+                .foregroundStyle(.token(Theme.text2))
+                .lineLimit(1)
+                .frame(width: labelWidth, alignment: .trailing)
+            VStack(alignment: .leading, spacing: 4, content: content)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+/// A switch with its label on the right, where a form reads it as the value of its row.
+struct LabeledSwitch: View {
+    let title: String
+    @Binding var isOn: Bool
+
+    init(_ title: String, isOn: Binding<Bool>) {
+        self.title = title
+        _isOn = isOn
     }
 
     var body: some View {
-        ScrollView {
-        VStack(alignment: .leading, spacing: 18) {
-            Text("Agent Usage Settings").font(.title3).bold()
+        HStack(spacing: 8) {
+            Toggle(title, isOn: $isOn).labelsHidden().toggleStyle(.switch).controlSize(.small)
+            Text(title).onTapGesture { isOn.toggle() }.accessibilityHidden(true)
+        }
+    }
+}
 
-            row("Menu bar shows") {
-                VStack(alignment: .leading, spacing: 7) {
-                    ForEach(AppSettings.MenuBarMode.allCases) { mode in
-                        modeRow(mode)
+/// Lets a pane scroll only when a banner leaves it too little room.
+struct ScrollIfNeeded<Content: View>: View {
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            content()
+            ScrollView(content: content)
+        }
+    }
+}
+
+/// A command to run in the terminal, with a button that copies it.
+struct CommandBox: View {
+    let command: String
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(command)
+                .font(Theme.mono)
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button("Copy") {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(command, forType: .string)
+            }
+            .buttonStyle(.plain)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 3)
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.token(Theme.terminalDim)))
+        }
+        .foregroundStyle(.token(Theme.terminalText))
+        .padding(EdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 4))
+        .background(.token(Theme.terminal), in: RoundedRectangle(cornerRadius: 6))
+    }
+}
+
+// MARK: - General
+
+struct GeneralPane: View {
+    @ObservedObject var store: UsageStore
+    @ObservedObject var loginItem: LoginItem
+    @ObservedObject var commandLink: CommandLinkModel
+
+    @State private var workDaysProblem: String?
+    @State private var build: VersionDocument?
+
+    private static let labelWidth: CGFloat = 94
+
+    var body: some View {
+        VStack(spacing: 12) {
+            VStack(spacing: 12) {
+                FormRow(label: "Work days", labelWidth: Self.labelWidth) {
+                    Stepper(value: workDays, in: 1...7) {
+                        Text("\(store.workDays) work day\(store.workDays == 1 ? "" : "s")").monospacedDigit()
                     }
-                    if settings.menuBarMode == .selectedAgent {
-                        Picker("", selection: $settings.selectedAgentID) {
-                            if knownAgents.isEmpty {
-                                Text("No agents yet").tag("")
-                            }
-                            ForEach(knownAgents, id: \.id) { Text($0.label).tag($0.id) }
+                    caption(workDaysProblem ?? "Pace spreads each weekly limit over them: "
+                        + "\(Format.percent(100 / Double(store.workDays))) per day.")
+                }
+                Hairline()
+                FormRow(label: "Startup", labelWidth: Self.labelWidth) {
+                    LabeledSwitch("Open Agent Usage at login", isOn: Binding(
+                        get: { loginItem.isEnabled }, set: loginItem.setEnabled))
+                    if let problem = loginItem.problem { caption(problem) }
+                }
+            }
+            .padding(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
+            .panel()
+
+            VStack(spacing: 12) {
+                FormRow(label: "Command line", labelWidth: Self.labelWidth) {
+                    CommandLinkRow(model: commandLink)
+                }
+                Hairline()
+                FormRow(label: "Config file", labelWidth: Self.labelWidth) {
+                    HStack {
+                        Text(Paths.abbreviate(Paths.expand(configPath)))
+                            .font(Theme.mono).lineLimit(1).truncationMode(.middle).textSelection(.enabled)
+                        Spacer(minLength: 8)
+                        Button("Show in Finder") {
+                            NSWorkspace.shared.activateFileViewerSelecting(
+                                [URL(fileURLWithPath: Paths.expand(configPath))])
                         }
-                        .labelsHidden()
-                        .frame(width: 200)
-                        .padding(.leading, 24)
                     }
+                    caption("Accounts and work days live here. Only the command line writes it; "
+                        + "Settings goes through it.")
                 }
             }
+            .padding(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
+            .panel()
 
-            Divider()
-
-            row("Appearance") {
-                Picker("", selection: $settings.appearance) {
-                    ForEach(AppSettings.Appearance.allCases) { Text($0.label).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(width: 220)
+            if let build {
+                Text("Agent Usage \(build.version)" + (build.commit.map { " (\($0))" } ?? ""))
+                    .font(Theme.caption).foregroundStyle(.token(Theme.text2)).textSelection(.enabled)
             }
+        }
+        .onAppear {
+            loginItem.reload()
+            commandLink.check()
+            store.version { build = $0 }
+        }
+    }
 
-            Divider()
+    private var configPath: String { store.config?.location ?? "~/.config/agent-usage/config.json" }
 
-            row("Work days") {
-                VStack(alignment: .leading, spacing: 6) {
-                    Stepper(value: $settings.workDays, in: 1...7) {
-                        Text("\(settings.workDays) work day\(settings.workDays == 1 ? "" : "s")")
-                    }
-                    .frame(width: 220)
-                    Text("Pace splits each budget across these days. \(settings.workDays) selected → \(Int(settings.dailyBudget.rounded()))% per day.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+    private var workDays: Binding<Int> {
+        Binding(get: { store.workDays }, set: { days in
+            workDaysProblem = nil
+            store.setWorkDays(days) { workDaysProblem = $0?.message }
+        })
+    }
+
+    private func caption(_ text: String) -> some View {
+        Text(text).font(Theme.caption).foregroundStyle(.token(Theme.text2))
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+private struct CommandLinkRow: View {
+    @ObservedObject var model: CommandLinkModel
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 8) {
+            VStack(alignment: .leading, spacing: 4) {
+                line
+                if let problem = model.problem {
+                    Text(problem).font(Theme.caption).fontWeight(.semibold)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-
-            Divider()
-
-            row("Agents") {
-                VStack(alignment: .leading, spacing: 10) {
-                    if knownAgents.isEmpty {
-                        Text("No agents reported yet.").font(.caption).foregroundStyle(.secondary)
-                    }
-                    ForEach(knownAgents, id: \.id) { agent in
-                        HStack(spacing: 10) {
-                            AgentGlyphView(agentID: agent.id, nsColor: .labelColor, size: 16)
-                                .frame(width: 18, height: 18)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(agent.label).font(.callout)
-                                Text("via \(agent.source)").font(.caption2)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer(minLength: 12)
-                            Toggle("", isOn: Binding(
-                                get: { settings.isEnabled(agent.id) },
-                                set: { settings.setEnabled($0, agentID: agent.id) }
-                            ))
-                            .labelsHidden()
-                            .toggleStyle(.switch)
-                        }
-                        .frame(width: 300)
-                    }
-                }
-            }
-            Divider()
-
-            // Everything below belongs to one agent. It sits at the bottom because it only means
-            // anything if you run that agent, where everything above shapes the app itself.
-            agentHeader("claude", "Claude Code")
-
-            row("Accounts") { claudeAccountsSection }
-
-            Divider()
-
-            agentHeader("hyper", "Charm Hyper")
-
-            Text("Hyper's API answers with a bare balance — no reset instant, no pool size — so "
-                 + "both have to be told here. It doesn't report the five-hour session "
-                 + "either, so that limit isn't shown.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.leading, 26)
-
-            row("API key") { hyperKeyField }
-
-            row("Credits reset") { creditsResetField }
-
-            row("Credits total") { creditsTotalField }
-
-            row("Credits show") { creditsDisplayField }
+            Spacer(minLength: 0)
+            action
         }
-        .padding(20)
-        .frame(width: 460, alignment: .leading)
-        }
-        .frame(width: 460, height: 640)
     }
 
-    /// The heading for one agent's own settings: its glyph and name, so the block below reads as
-    /// belonging to that agent rather than as more app-wide preferences.
-    private func agentHeader(_ agentID: String, _ title: String) -> some View {
-        HStack(spacing: 8) {
-            AgentGlyphView(agentID: agentID, nsColor: .labelColor, size: 16)
-                .frame(width: 18, height: 18)
-            Text(title).font(.callout).bold()
+    private var line: StatusLine {
+        let command = code("agent-usage")
+        let ownPath = code("~/.local/bin/agent-usage")
+        switch model.status {
+        case .checking:
+            return StatusLine(symbol: "clock", title: Text("Checking your PATH…"), detail: nil)
+        case .linked(let path, _):
+            return StatusLine(symbol: "checkmark.circle", title: command + Text(" is on your PATH"),
+                              detail: code(Paths.abbreviate(path)) + Text(" points to this app."))
+        case .notOnPath:
+            return StatusLine(symbol: "exclamationmark.triangle",
+                              title: command + Text(" is not on your PATH"),
+                              detail: Text("Install links it at ") + ownPath + Text("."))
+        case .linkedOffPath:
+            return StatusLine(symbol: "exclamationmark.triangle",
+                              title: code("~/.local/bin") + Text(" is not on your PATH"),
+                              detail: Text("The link is there. Add its folder to PATH in your shell profile."))
+        case .broken(let path, let isOurs):
+            return StatusLine(symbol: "exclamationmark.triangle", title: Text("The link is broken"),
+                              detail: code(Paths.abbreviate(path)) + Text(isOurs
+                                  ? " points to an app that moved."
+                                  : " points to nothing. This app did not make it, so it is only reported."))
+        case .shadowed(let path):
+            return StatusLine(symbol: "exclamationmark.triangle",
+                              title: Text("Another copy comes first on PATH"),
+                              detail: code(Paths.abbreviate(path))
+                                  + Text(" is not ours, so it is only reported."))
+        case .unavailable:
+            return StatusLine(symbol: "exclamationmark.triangle", title: Text("Nothing to link"),
+                              detail: Text("This copy of the app has no command beside it."))
+        }
+    }
+
+    @ViewBuilder private var action: some View {
+        switch model.status {
+        case .notOnPath:
+            Button("Install", action: model.install).buttonStyle(.borderedProminent)
+        case .broken(_, isOurs: true):
+            Button("Repair", action: model.install).buttonStyle(.borderedProminent)
+        case .linked(_, isOurs: true), .linkedOffPath:
+            Button("Remove", action: model.remove)
+        default:
+            EmptyView()
+        }
+    }
+
+    private func code(_ text: String) -> Text { Text(text).font(Theme.mono) }
+}
+
+// MARK: - Menu bar
+
+struct MenuBarPane: View {
+    @ObservedObject var store: UsageStore
+    @ObservedObject var settings: AppSettings
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            preview
+            HStack(alignment: .top, spacing: 8) {
+                ForEach(MenuBarMode.allCases) { mode in
+                    ModeCard(mode: mode, content: content(mode), isSelected: settings.menuBarMode == mode) {
+                        settings.menuBarMode = mode
+                    }
+                    .frame(width: cardWidth(mode))
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Menu bar shows")
+            Text("Color is pace: headroom left today. A small clock marks a cached account. "
+                + "Order follows the Accounts pane.")
+                .font(Theme.caption)
+                .foregroundStyle(.token(Theme.text2))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func content(_ mode: MenuBarMode) -> MenuBarContent {
+        MenuBarContent(rows: store.menuBarRows, mode: mode, isBlocked: store.blockingError != nil)
+    }
+
+    private func cardWidth(_ mode: MenuBarMode) -> CGFloat {
+        switch mode {
+        case .all: return 200
+        case .offPace: return 154
+        case .icons: return 138
+        }
+    }
+
+    private var preview: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 16) {
+                Spacer(minLength: 0)
+                MenuBarPreview(content: content(settings.menuBarMode))
+                Text(clock).fontWeight(.medium).fixedSize()
+            }
+            .padding(.horizontal, 12)
+            .frame(height: 24)
+            .background(.token(Theme.menuBar))
             Spacer(minLength: 0)
         }
+        .frame(maxWidth: .infinity)
+        .frame(height: 92)
+        .background(.token(Theme.desktop))
+        .clipShape(RoundedRectangle(cornerRadius: 10))
     }
 
-    /// How credit pools read out their balance. Grouped under Hyper because it is the only agent
-    /// that has one, though the setting itself is about pools rather than about Hyper.
-    private var creditsDisplayField: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Picker("", selection: $settings.creditDisplay) {
-                ForEach(AppSettings.CreditDisplay.allCases) { Text($0.label).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .frame(width: 260)
-            Text("How a credit pool reads out its balance.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
+    private var clock: String {
+        "\(Format.day(store.now))  \(Format.clock(store.now))"
     }
+}
 
-    /// Manage extra Claude Code logins: a row per configured account plus a small add form.
-    private var claudeAccountsSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Monitor a second Claude Code login (e.g. a personal account) as its own agent.")
-                .font(.caption).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+private struct ModeCard: View {
+    let mode: MenuBarMode
+    let content: MenuBarContent
+    let isSelected: Bool
+    let onSelect: () -> Void
 
-            ForEach(settings.claudeAccounts) { account in
-                HStack(spacing: 10) {
-                    AgentGlyphView(agentID: account.id, nsColor: .labelColor, size: 16)
-                        .frame(width: 18, height: 18)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(account.label).font(.callout)
-                        Text(account.configDir + (account.keychainService.map { " · \($0)" } ?? ""))
-                            .font(.caption2).foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: 12)
-                    Button {
-                        settings.removeClaudeAccount(id: account.id)
-                    } label: {
-                        Image(systemName: "trash")
-                    }
-                    .buttonStyle(.borderless)
-                    .pointingHandCursor()
-                    .help("Remove this account")
-                }
-                .frame(width: 300)
-            }
-
-            VStack(alignment: .leading, spacing: 6) {
-                TextField("Label (e.g. Personal)", text: $newAccountLabel)
-                TextField("Config dir (e.g. ~/.claude-personal)", text: $newAccountConfigDir)
-                TextField("Keychain service (optional — auto-derived)", text: $newAccountService)
-                HStack {
-                    Spacer()
-                    Button("Add account", action: addAccount)
-                        .disabled(!canAddAccount)
-                }
-            }
-            .textFieldStyle(.roundedBorder)
-            .frame(width: 300)
-        }
-    }
-
-    private var canAddAccount: Bool {
-        !newAccountLabel.trimmingCharacters(in: .whitespaces).isEmpty
-            && !newAccountConfigDir.trimmingCharacters(in: .whitespaces).isEmpty
-    }
-
-    private func addAccount() {
-        settings.addClaudeAccount(
-            label: newAccountLabel, configDir: newAccountConfigDir, keychainService: newAccountService)
-        newAccountLabel = ""
-        newAccountConfigDir = ""
-        newAccountService = ""
-        controller.refresh(force: true)
-    }
-
-    /// A radio-style row for one menu bar display mode.
-    @ViewBuilder
-    private func modeRow(_ mode: AppSettings.MenuBarMode) -> some View {
-        let selected = settings.menuBarMode == mode
-        Button {
-            settings.menuBarMode = mode
-            if mode == .selectedAgent, settings.selectedAgentID.isEmpty, let first = knownAgents.first {
-                settings.selectedAgentID = first.id
-            }
-        } label: {
-            HStack(spacing: 8) {
-                Image(systemName: selected ? "largecircle.fill.circle" : "circle")
-                    .foregroundStyle(selected ? Color.accentColor : Color.secondary)
-                Text(mode.label)
-                Text(mode.detail).font(.caption).foregroundStyle(.secondary)
+    var body: some View {
+        Button(action: onSelect) {
+            VStack(alignment: .leading, spacing: 4) {
+                thumbnail
+                Text(mode.title).fontWeight(.semibold)
+                Text(mode.detail)
+                    .font(Theme.caption)
+                    .foregroundStyle(.token(Theme.text2))
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
+            .padding(8)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .panel()
+            .overlay(RoundedRectangle(cornerRadius: 10)
+                .strokeBorder(isSelected ? Color(nsColor: Theme.accentText) : .clear, lineWidth: 2))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .pointingHandCursor()
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    /// When Hyper's weekly allowance refills. Its API reports only a balance — no reset instant — so
-    /// this is the one thing the app has to be told. It lives here rather than in
-    /// `HYPER_RESET_TIME` because an app launched from Finder inherits no shell profile, so a
-    /// shell export never reaches it.
-    private var creditsResetField: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            TextField("Sun 00:00 UTC", text: $settings.hyperResetTime)
-                .textFieldStyle(.roundedBorder)
-                .frame(width: 200)
-            Text("When your weekly allowance refills — `[weekday] HH:MM [zone]`, zone "
-                 + "`local`, `Z`, or `±HH:MM`. Weekday defaults to Sunday, zone to UTC.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            creditsResetFeedback
+    /// Shrunk to fit: a long list of accounts must not widen its card.
+    private var thumbnail: some View {
+        GeometryReader { geometry in
+            let width = MenuBarRenderer.image(content, appearance: .currentDrawing(), scale: 1).size.width
+            MenuBarPreview(content: content, scale: min(0.82, (geometry.size.width - 8) / max(width, 1)))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-    }
-
-    /// Echo back what the CLI actually made of the value — the resolved next reset, or its parse
-    /// error. Rather than re-implementing the parser in Swift (two grammars that would drift),
-    /// this reads the result out of the snapshot the CLI just returned.
-    ///
-    /// Reads `agents`, not `merged`: the stale fallback substitutes the last *good* reading for an
-    /// agent that errored, which is right for the dashboard but would silently swallow the parse
-    /// error for the very field being edited.
-    @ViewBuilder
-    private var creditsResetFeedback: some View {
-        if let hyper = controller.agents.first(where: { $0.agent.id == "hyper" }) {
-            if let error = hyper.error {
-                Text(error.message)
-                    .font(.caption)
-                    .foregroundStyle(PaceColor.red.swiftUIColor)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else if let reset = hyper.window("credits")?.resetsAt {
-                Text("Next refresh \(localResetString(reset))")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        } else if settings.hyperResetTime.isEmpty {
-            Text("Unset — falls back to HYPER_RESET_TIME, then Sunday midnight UTC.")
-                .font(.caption)
-                .foregroundStyle(.tertiary)
-        }
-    }
-
-    /// The size of Hyper's credit pool. Its API returns a bare balance, so the CLI has to infer
-    /// the ceiling that balance sits in — from how the balance moves across weekly refills. That
-    /// inference is good but not infallible (a purchase and a refresh look alike, and a balance
-    /// never says how much of itself is the week's allowance), so this states it outright.
-    private var creditsTotalField: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            TextField(creditsTotalPlaceholder, text: $settings.hyperTotalCredits)
-                .textFieldStyle(.roundedBorder)
-                .frame(width: 200)
-            Text("Prepaid credits plus the weekly allowance — the number your balance is shown "
-                 + "against. Leave empty to let it be inferred from the balance.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            creditsTotalFeedback
-        }
-    }
-
-    /// The pool currently in effect, so the field shows what it would be replacing.
-    private var creditsTotalPlaceholder: String {
-        guard let total = controller.merged
-            .first(where: { $0.agent.id == "hyper" })?.window("credits")?.pool?.total
-        else { return "e.g. 1600" }
-        return formatCredits(total)
-    }
-
-    @ViewBuilder
-    private var creditsTotalFeedback: some View {
-        if settings.hyperTotalCreditsArgument == nil {
-            Text("Whole numbers only — the previous value stays in effect until this one parses.")
-                .font(.caption)
-                .foregroundStyle(PaceColor.red.swiftUIColor)
-                .fixedSize(horizontal: false, vertical: true)
-        } else if settings.hyperTotalCredits.trimmingCharacters(in: .whitespaces).isEmpty {
-            Text("Inferred — corrects itself as the balance refreshes.")
-                .font(.caption)
-                .foregroundStyle(.tertiary)
-        }
-    }
-
-    /// The Charm Hyper API key. Stored by the CLI in its `0600` config file, not here — an app
-    /// started by launchd at login inherits no shell profile, so a `HYPER_API_KEY` export is
-    /// invisible to it and Hyper would drop off the menu bar after every reboot.
-    ///
-    /// The field is never populated with the stored key; we only report whether one exists. The
-    /// key reaches the CLI on stdin, so it never appears in any process's arguments.
-    private var hyperKeyField: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                // Narrower than the other fields: this row also carries Save and Remove, and at
-                // 200 the trailing button clipped to "Re…".
-                SecureField(controller.hyperKeyIsSet ? "•••••••• (stored)" : "hyper_…",
-                            text: $hyperKeyEntry)
-                    .textFieldStyle(.roundedBorder)
-                    .frame(width: 150)
-                Button("Save") { saveHyperKey(hyperKeyEntry) }
-                    .disabled(hyperKeyEntry.trimmingCharacters(in: .whitespaces).isEmpty)
-                if controller.hyperKeyIsSet {
-                    Button("Remove") { saveHyperKey("") }
-                }
-            }
-            if let error = hyperKeyError {
-                Text(error)
-                    .font(.caption)
-                    .foregroundStyle(PaceColor.red.swiftUIColor)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else {
-                Text(controller.hyperKeyIsSet
-                     ? "Stored in the CLI config (owner-only). Survives a reboot — unlike a shell export."
-                     : "Optional. Without a key here or a HYPER_API_KEY export, Hyper stays hidden.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    private func saveHyperKey(_ key: String) {
-        controller.saveHyperAPIKey(key) { error in
-            hyperKeyError = error
-            if error == nil { hyperKeyEntry = "" }
-        }
-    }
-
-    @ViewBuilder
-    private func row<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
-        HStack(alignment: .top, spacing: 16) {
-            Text("\(label):")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .frame(width: 90, alignment: .trailing)
-            content()
-            Spacer(minLength: 0)
-        }
+        .frame(height: 25)
+        .background(.token(Theme.control), in: RoundedRectangle(cornerRadius: 6))
     }
 }

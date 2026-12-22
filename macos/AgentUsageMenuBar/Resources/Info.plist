@@ -3,19 +3,21 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
-    <string>AgentUsageMenuBar</string>
+    <string>Agent Usage</string>
     <key>CFBundleDisplayName</key>
     <string>Agent Usage</string>
+    <!-- Saved settings are keyed by this id; changing it loses them. -->
     <key>CFBundleIdentifier</key>
     <string>dev.fuabioo.AgentUsageMenuBar</string>
+    <!-- Placeholders: macos/build-app.sh writes the Cargo.toml version into both. -->
     <key>CFBundleVersion</key>
-    <string>0.1.0</string>
+    <string>0.0.0</string>
     <key>CFBundleShortVersionString</key>
-    <string>0.1.0</string>
+    <string>0.0.0</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleExecutable</key>
-    <string>AgentUsageMenuBar</string>
+    <string>Agent Usage</string>
     <key>LSMinimumSystemVersion</key>
     <string>13.0</string>
     <!-- Agent app: no Dock icon, menu-bar only. -->

@@ -1,262 +1,283 @@
-import AppKit
-import SwiftUI
+import CryptoKit
+import Foundation
 
-// MARK: - Pace color (mirrors the CLI's "green"/"yellow"/"red" contract)
+// MARK: - CLI documents
 
-/// Appearance-adaptive pace colors. As in the original app we avoid the stock
-/// `.systemGreen/.systemYellow` (they lose contrast as text on the light popover, yellow
-/// especially): each pace resolves to a darker, saturated variant in Light mode and a brighter
-/// one in Dark mode, so text stays legible whether the app follows Light, Dark, or Auto.
+/// `agent-usage --json`: every account, or the one that was named.
+struct UsageReport: Codable, Equatable {
+    var now: Date
+    var workDays: Int
+    var dailyBudget: Double
+    var accounts: [Reading]
+}
+
 enum PaceColor: String, Codable {
     case surplus, green, yellow, red
+}
 
-    /// Higher = more severe; used to pick an agent's "worst" pace for the menu bar glyph.
-    var severity: Int {
-        switch self {
-        case .surplus: return 0
-        case .green: return 1
-        case .yellow: return 2
-        case .red: return 3
+/// Where a reading came from. A value this app does not know decodes as `missing`, so an unfamiliar
+/// state can never be drawn as a live one.
+enum Health: String, Codable {
+    case live, cached, expired, missing
+
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = Health(rawValue: raw) ?? .missing
+    }
+}
+
+enum Verdict: String, Codable {
+    case ok, tight, over, out, cached, error
+
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = Verdict(rawValue: raw) ?? .error
+    }
+}
+
+/// One account's entry in a `UsageReport`.
+struct Reading: Codable, Equatable {
+    struct Today: Codable, Equatable {
+        var leftPct: Double
+        var pace: PaceColor
+        var day: Int
+    }
+
+    struct Week: Codable, Equatable {
+        var usedPct: Double
+        var resetsAt: Date?
+    }
+
+    struct Near: Codable, Equatable {
+        /// `session` for a login with a session window, `last_5h` for the sampled stand-in.
+        var kind: String
+        var usedPct: Double
+        var pace: PaceColor?
+    }
+
+    struct Burn: Codable, Equatable {
+        var pctPerDay: Double?
+        /// Present only when the week runs out before it resets.
+        var outAt: Date?
+    }
+
+    struct Problem: Codable, Equatable {
+        var kind: String
+        var message: String?
+        /// When the CLI asks the source again after a rate limit.
+        var retryAt: Date?
+    }
+
+    var name: String
+    var agent: String
+    var label: String
+    var verdict: Verdict
+    var summary: String
+    var health: Health
+    var readAt: Date?
+    var today: Today?
+    var week: Week?
+    var near: Near?
+    var burn: Burn?
+    var problem: Problem?
+    /// The command that signs this account in, when its login is missing or refused.
+    var signIn: String?
+
+    /// The same numbers as an old reading: no pace, no today, no projection.
+    func asCached() -> Reading {
+        guard health == .live else { return self }
+        var copy = self
+        copy.health = .cached
+        copy.verdict = .cached
+        copy.today = nil
+        copy.burn = nil
+        copy.near?.pace = nil
+        return copy
+    }
+}
+
+/// `agent-usage config --json`.
+struct ConfigDocument: Codable, Equatable {
+    var path: String?
+    var file: String?
+    var workDays: Int
+    var accounts: [TrackedAccount]
+
+    var location: String { path ?? file ?? "~/.config/agent-usage/config.json" }
+}
+
+/// An account as the config file lists it.
+struct TrackedAccount: Codable, Equatable, Identifiable {
+    var name: String
+    var agent: String
+    var dir: String?
+    var label: String?
+
+    /// What an account *is*: its agent and its login folder. Names can be changed or swapped, so
+    /// readings and per-account preferences are filed under this and never under the name.
+    var id: String { AccountIdentity.key(agent: agent, dir: dir) }
+
+    var displayLabel: String {
+        if let label, !label.isEmpty { return label }
+        switch name {
+        case "claude": return "Claude Code"
+        case "codex": return "Codex"
+        default: return name.prefix(1).uppercased() + name.dropFirst()
         }
     }
 
-    /// Whether this pace warrants attention (drives the "only yellow/red" menu bar mode).
-    var needsAttention: Bool { self == .yellow || self == .red }
+    var agentLabel: String { AccountIdentity.agentLabel(agent) }
 
-    var nsColor: NSColor {
-        switch self {
-        case .surplus:
-            // A fresh mint/teal — clearly distinct from both the warning amber and the on-track
-            // green (it leans cyan). Deep enough to read on the light popover, bright on dark.
-            return .paceAdaptive(light: (0.000, 0.482, 0.420), dark: (0.341, 0.929, 0.792))
-        case .green:
-            return .paceAdaptive(light: (0.082, 0.502, 0.239), dark: (0.290, 0.871, 0.502))
-        case .yellow:
-            return .paceAdaptive(light: (0.706, 0.325, 0.035), dark: (0.984, 0.749, 0.141))
-        case .red:
-            return .paceAdaptive(light: (0.776, 0.157, 0.157), dark: (0.973, 0.443, 0.443))
+    /// The login folder written the way the owner would type it.
+    var displayDir: String { Paths.abbreviate(AccountIdentity.folder(agent: agent, dir: dir)) }
+
+    var glyph: AgentGlyph { AgentGlyph(agent: agent, dir: dir) }
+}
+
+enum AccountIdentity {
+    static func key(agent: String, dir: String?) -> String {
+        "\(agent)|\(folder(agent: agent, dir: dir))"
+    }
+
+    /// The absolute login folder; an account without one uses its agent's own.
+    static func folder(agent: String, dir: String?) -> String {
+        Paths.expand(dir.flatMap { $0.isEmpty ? nil : $0 } ?? "~/.\(agent)")
+    }
+
+    static func isDefaultFolder(agent: String, dir: String?) -> Bool {
+        folder(agent: agent, dir: dir) == folder(agent: agent, dir: nil)
+    }
+
+    static func agentLabel(_ agent: String) -> String {
+        switch agent {
+        case "claude": return "Claude Code"
+        case "codex": return "Codex"
+        default: return agent.prefix(1).uppercased() + agent.dropFirst()
         }
     }
 
-    var swiftUIColor: Color { Color(nsColor: nsColor) }
-}
-
-private extension NSColor {
-    static func paceAdaptive(
-        light: (r: CGFloat, g: CGFloat, b: CGFloat),
-        dark: (r: CGFloat, g: CGFloat, b: CGFloat)
-    ) -> NSColor {
-        NSColor(name: nil) { appearance in
-            let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-            let c = isDark ? dark : light
-            return NSColor(srgbRed: c.r, green: c.g, blue: c.b, alpha: 1.0)
-        }
+    /// The Keychain service Claude Code uses for a config folder: the bare name for `~/.claude`,
+    /// otherwise that name plus the first 4 bytes of SHA-256 over the absolute path.
+    static func keychainService(claudeFolder: String) -> String {
+        let path = Paths.expand(claudeFolder)
+        let base = "Claude Code-credentials"
+        if path == Paths.expand("~/.claude") { return base }
+        let suffix = SHA256.hash(data: Data(path.utf8)).prefix(4).map { String(format: "%02x", $0) }
+        return "\(base)-\(suffix.joined())"
     }
 }
 
-// MARK: - JSON DTOs (mirror crates/agent-usage-cli/src/output.rs; `agent-usage all --json`)
+/// `agent-usage add --json` with no name: logins on this machine that are not tracked.
+struct FoundLogins: Codable, Equatable {
+    var found: [FoundLogin]
+}
 
-/// One agent's snapshot. `agent-usage all --json` returns an array of these.
-struct AgentSnapshot: Codable, Identifiable {
-    let agent: AgentDTO
-    let fetchedAt: Date
-    let config: ConfigDTO
-    let windows: [WindowDTO]?
-    let pace: PaceSummaryDTO?
-    /// How fast the multi-day window is burning. Absent until the CLI has sampled enough history.
-    let trend: TrendDTO?
-    let error: ErrorDTO?
-    /// Set by the CLI when it served a cached snapshot after a transient fetch failure — and by
-    /// `DataController.merged` when the *app* substitutes an agent's last good reading for a
-    /// failed one. Both mean the same thing to a reader: these numbers are not current.
-    var stale: Bool?
-    /// Why the reading is cached (rate limit, network, the error that forced the substitution).
-    /// What makes a per-agent badge worth more than a global one: it names the agent and the cause.
-    var staleReason: String?
+struct FoundLogin: Codable, Equatable, Identifiable {
+    var agent: String
+    var dir: String
+    var name: String?
+    var signedIn: Bool
 
-    var id: String { agent.id }
-    var isError: Bool { error != nil }
-    var isStale: Bool { stale == true }
+    var id: String { AccountIdentity.key(agent: agent, dir: dir) }
+}
 
-    /// The first window of a given kind ("weekly", "session", "credits").
-    func window(_ kind: String) -> WindowDTO? {
-        windows?.first { $0.kind == kind }
+struct VersionDocument: Codable, Equatable {
+    var version: String
+    var commit: String?
+}
+
+/// `{"error": {…}}`, printed on stdout for every refusal under `--json`.
+struct ErrorDocument: Codable, Equatable {
+    struct Body: Codable, Equatable {
+        var kind: String
+        var message: String
+        var path: String?
+        var line: Int?
+        var key: String?
     }
 
-    /// True when the multi-day budget is on course to be spent before it resets.
-    var burnsOutEarly: Bool { trend?.exhaustsBeforeReset == true }
-
-    /// Every pace this agent reports, including the burst. The burst belongs here because for an
-    /// agent billing a single multi-day quota it is the only signal that reacts within the hour —
-    /// the weekly window itself barely moves while a sitting is eating it.
-    private var allPaces: [PaceColor] {
-        (windows ?? []).map(\.pace) + [trend?.recent?.pace].compactMap { $0 }
-    }
-
-    /// The headline window for the ring gauge: weekly, else credits, else session, else first.
-    var primaryWindow: WindowDTO? {
-        window("weekly") ?? window("credits") ?? window("session") ?? windows?.first
-    }
-
-    /// Most severe pace across all windows (drives the menu bar glyph tint).
-    var worstPace: PaceColor {
-        allPaces.max(by: { $0.severity < $1.severity }) ?? .green
-    }
-
-    /// Pace shown on the agent's glyph: anything needing attention dominates, otherwise a
-    /// surplus is celebrated (gold), otherwise green.
-    var displayPace: PaceColor {
-        let paces = allPaces
-        if paces.contains(.red) { return .red }
-        if paces.contains(.yellow) { return .yellow }
-        if paces.contains(.surplus) { return .surplus }
-        return .green
-    }
+    var error: Body
 }
-
-struct AgentDTO: Codable {
-    let id: String
-    let label: String
-    let source: String
-}
-
-struct ConfigDTO: Codable {
-    let dailyBudget: Double
-    let workDays: Int
-}
-
-struct WindowDTO: Codable {
-    let kind: String
-    let label: String
-    let usedPct: Double
-    let remainingPct: Double
-    let resetsAt: Date?
-    let resetsInSecs: Int?
-    let pace: PaceColor
-    let pool: PoolDTO?
-}
-
-struct PoolDTO: Codable {
-    let total: Double
-    let remaining: Double
-    let burnPerDay: Double?
-    let projectedDepletion: Date?
-    let depletesBeforeReset: Bool
-}
-
-/// How fast a multi-day window is being consumed, derived by the CLI from sampled history.
-///
-/// `pace` answers "am I ahead of today's ceiling"; this answers "how fast am I moving and when
-/// does the cycle run out at this speed" — the question that matters once an agent bills a single
-/// multi-day quota with no short window to stop a long sitting.
-struct TrendDTO: Codable {
-    /// Percent of the cycle consumed per day at the recently observed rate.
-    let burnPerDay: Double?
-    /// Span the burn rate was measured over — under a day while history is still young.
-    let measuredOverSecs: Int?
-    let projectedExhaustion: Date?
-    let exhaustsBeforeReset: Bool
-    let recent: BurstDTO?
-}
-
-/// The short-horizon brake: how much of the multi-day budget went in the last few hours.
-struct BurstDTO: Codable {
-    /// Percent of the whole cycle consumed inside `spanSecs` — not a percentage of the span.
-    let usedPct: Double
-    let spanSecs: Int
-    /// Colored by the CLI against one work day's budget: it warns on speed, not on what's left.
-    let pace: PaceColor
-}
-
-struct PaceSummaryDTO: Codable {
-    let workDayIndex: Int
-    let dailyCeiling: Double
-    let remaining: Double
-    let resetDayLocal: String
-}
-
-struct ErrorDTO: Codable {
-    let kind: String
-    let message: String
-}
-
-// MARK: - Decoding
 
 extension JSONDecoder {
-    /// Decoder for the CLI's snake_case keys and RFC3339 timestamps (chrono emits fractional
-    /// seconds or not, depending on the value).
+    /// Decoder for the CLI's snake_case keys and RFC 3339 timestamps, with or without fractions.
     static func agentUsage() -> JSONDecoder {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
-
         let withFraction = ISO8601DateFormatter()
         withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         let plain = ISO8601DateFormatter()
-        plain.formatOptions = [.withInternetDateTime]
-
-        decoder.dateDecodingStrategy = .custom { d in
-            let container = try d.singleValueContainer()
-            let s = try container.decode(String.self)
-            if let date = withFraction.date(from: s) ?? plain.date(from: s) {
-                return date
-            }
+        decoder.dateDecodingStrategy = .custom { source in
+            let container = try source.singleValueContainer()
+            let text = try container.decode(String.self)
+            if let date = withFraction.date(from: text) ?? plain.date(from: text) { return date }
             throw DecodingError.dataCorruptedError(
-                in: container, debugDescription: "Unrecognized date format: \(s)")
+                in: container, debugDescription: "Unrecognized date format: \(text)")
         }
         return decoder
     }
 }
 
-// MARK: - Duration / projection formatting
+// MARK: - Paths
 
-/// Format seconds as "3d 12h" / "2h 45m" / "45m" (minimum "1m").
-func formatDuration(seconds: Int) -> String {
-    if seconds <= 0 { return "0m" }
-    let days = seconds / 86_400
-    let hours = (seconds % 86_400) / 3_600
-    let minutes = (seconds % 3_600) / 60
-    switch (days, hours, minutes) {
-    case let (d, h, _) where d > 0 && h > 0: return "\(d)d \(h)h"
-    case let (d, _, _) where d > 0: return "\(d)d"
-    case let (_, h, m) where h > 0 && m > 0: return "\(h)h \(m)m"
-    case let (_, h, _) where h > 0: return "\(h)h"
-    case let (_, _, m): return "\(max(m, 1))m"
+enum Paths {
+    /// Absolute form of a path that may start with `~`, without trailing slashes, so it compares and
+    /// hashes the same as the folder Claude Code sees.
+    static func expand(_ path: String) -> String {
+        var result = path.trimmingCharacters(in: .whitespacesAndNewlines)
+        if result == "~" { return NSHomeDirectory() }
+        if result.hasPrefix("~/") { result = NSHomeDirectory() + result.dropFirst(1) }
+        while result.count > 1, result.hasSuffix("/") { result.removeLast() }
+        return result
+    }
+
+    static func abbreviate(_ path: String) -> String {
+        let home = NSHomeDirectory()
+        if path == home { return "~" }
+        return path.hasPrefix(home + "/") ? "~" + path.dropFirst(home.count) : path
     }
 }
 
-/// Format a raw credit balance with thousands separators ("1,620") — the number a
-/// credits API reports, shown verbatim rather than as a percentage.
-func formatCredits(_ value: Double) -> String {
-    let f = NumberFormatter()
-    f.numberStyle = .decimal
-    f.maximumFractionDigits = 0
-    return f.string(from: NSNumber(value: value)) ?? String(Int(value.rounded()))
-}
+// MARK: - Formatting
 
-/// How old a reading is, phrased for a glance: "just now", "12m ago", then the clock time once
-/// it's beyond an hour, where the exact moment is more use than a growing count of minutes.
-///
-/// The input is the CLI's `fetched_at`, which is when the usage was actually obtained — a cached
-/// reading reports its real age rather than the moment the snapshot was rendered.
-func formatAge(_ date: Date, now: Date = Date()) -> String {
-    let seconds = Int(now.timeIntervalSince(date))
-    if seconds < 45 { return "just now" }
-    if seconds < 3_600 { return "\(formatDuration(seconds: seconds)) ago" }
-    return date.formatted(date: .omitted, time: .shortened)
-}
+/// Text for numbers and times. Clock times use the same 12-hour form the CLI prints, so the terminal
+/// and the app never word one moment two ways.
+enum Format {
+    static func percent(_ value: Double) -> String { "\(Int(value.rounded()))%" }
 
-/// Short weekday like "Thu" for projection labels ("out ~Thu").
-func shortWeekday(_ date: Date) -> String {
-    let f = DateFormatter()
-    f.dateFormat = "EEE"
-    return f.string(from: date)
-}
+    static func clock(_ date: Date) -> String { string(date, "h:mm a") }
+    static func day(_ date: Date) -> String { string(date, "EEE d MMM") }
+    static func weekday(_ date: Date) -> String { string(date, "EEE") }
+    static func moment(_ date: Date) -> String { string(date, "EEE d MMM h:mm a") }
 
-/// The exact reset moment in the user's local timezone, e.g. "Mon Jun 15, 8:00 PM".
-/// `DateFormatter` uses the current timezone and locale by default, so this follows whatever
-/// timezone the machine is in.
-func localResetString(_ date: Date) -> String {
-    let f = DateFormatter()
-    f.dateFormat = "EEE MMM d, h:mm a"
-    return f.string(from: date)
+    /// "5:10 pm" on the same day, "Sun 1:15 am" for an earlier one.
+    static func readTime(_ date: Date, now: Date) -> String {
+        Calendar.current.isDate(date, inSameDayAs: now) ? clock(date) : string(date, "EEE h:mm a")
+    }
+
+    /// "resets Thu · 3d 2h", or "reset Thu" once it has passed, which only an old reading can show.
+    static func reset(_ date: Date, now: Date) -> String {
+        date > now ? "resets \(weekday(date)) · \(countdown(to: date, from: now))" : "reset \(weekday(date))"
+    }
+
+    /// "3d 2h", "2h 45m", "45m"; never less than "1m".
+    static func countdown(to date: Date, from now: Date) -> String {
+        let seconds = max(Int(date.timeIntervalSince(now)), 0)
+        let days = seconds / 86_400
+        let hours = seconds % 86_400 / 3_600
+        let minutes = seconds % 3_600 / 60
+        if days > 0 { return hours > 0 ? "\(days)d \(hours)h" : "\(days)d" }
+        if hours > 0 { return minutes > 0 ? "\(hours)h \(minutes)m" : "\(hours)h" }
+        return "\(max(minutes, 1))m"
+    }
+
+    private static func string(_ date: Date, _ format: String) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = .current
+        formatter.amSymbol = "am"
+        formatter.pmSymbol = "pm"
+        formatter.dateFormat = format
+        return formatter.string(from: date)
+    }
 }
