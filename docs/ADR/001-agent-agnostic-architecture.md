@@ -7,6 +7,11 @@
 | Supersedes | `claude-code-usage-indicator` (eventual) |
 | Authors    | fuabioo                                  |
 
+> **Status note.** Partly superseded by [ADR-005](005-one-app-and-shared-accounts.md): Charm Hyper and the
+> credit-pool half of §3 and §4 are gone, `Usage` is now an optional week and session, and accounts plus
+> verdicts replace the per-agent subcommands and JSON shape of §5. The workspace split, the `Provider` seam
+> and "one JSON contract, valid even on error" stand.
+
 ## Context
 
 `claude-code-usage-indicator` ships a Rust core + CLI + COSMIC applet and a Swift macOS app that

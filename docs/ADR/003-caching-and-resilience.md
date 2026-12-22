@@ -6,6 +6,11 @@
 | Date    | 2026-06-12 |
 | Authors | fuabioo    |
 
+> **Status note.** The decision stands: cache raw usage, reuse it for 60 seconds, fall back to it on a
+> transient failure. [ADR-005](005-one-app-and-shared-accounts.md) changed the surface. `--fresh` replaces
+> the cache flags, text output uses the cache too, files are keyed by agent and folder, and a cached reading
+> has the verdict `cached` and carries no pace. A 429 now also starts a backoff that `--fresh` respects.
+
 ## Context
 
 The macOS app polls `agent-usage all --json` on every launch **and** every 5 minutes, once per

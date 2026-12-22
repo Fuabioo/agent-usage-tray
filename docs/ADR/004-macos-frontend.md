@@ -7,6 +7,12 @@
 | Depends on | ADR-001 (JSON contract)              |
 | Authors    | fuabioo                              |
 
+> **Status note.** Partly superseded by [ADR-005](005-one-app-and-shared-accounts.md): the bundle is
+> `Agent Usage.app` and the app runs only the CLI beside it (§1), three menu bar modes replace the seven
+> (§3), and accounts and work days live in the shared config file (§5). The popover is a list of accounts
+> rather than ring gauges. Consuming JSON, AppKit for the status item, vector-PDF logos and the lessons
+> stand.
+
 ## Context
 
 The macOS menu bar app is the first GUI frontend (priority 2; the COSMIC applet is priority 3).

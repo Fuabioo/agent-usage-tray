@@ -7,6 +7,9 @@
 | Supersedes | ADR-001 §4 (weekly pace coloring)      |
 | Authors    | fuabioo                                |
 
+> **Status note.** In force, except for credit pools, which [ADR-005](005-one-app-and-shared-accounts.md)
+> removed. The daily budget is always `100 / work_days`; it is no longer a setting of its own.
+
 ## Context
 
 The weekly window is colored by **pace**: are you on track to spend your weekly budget evenly
